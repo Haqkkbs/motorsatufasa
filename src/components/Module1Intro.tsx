@@ -8,6 +8,34 @@ import {
 } from '../data/motorData';
 import { MotorCutawayDiagram, MotorSymbolsSvg } from './MotorDiagrams';
 import { PdfFigure } from './PdfFigure';
+import { StudentFaqSection, StudentFaqItem } from './StudentFaqSection';
+
+const MODULE1_FAQS: StudentFaqItem[] = [
+  {
+    question: 'Macam mana cara paling senang nak ingat beza Pemegun (Stator) dengan Pemutar (Rotor)?',
+    shortAnswer: 'Ingat perkataan Inggerisnya: "STAY" = Stator (diam), "ROTATE" = Rotor (berpusing).',
+    explanation:
+      'Stator duduk diam di bahagian luar dan ada gelung wayar tembaga yang hasilkan magnet. Rotor pula duduk di tengah dan berpusing untuk gerakkan aci (shaft) mesin atau kipas.',
+    analogy:
+      'Macam kipas siling atau kipas berdiri: rumah luar yang pegang gegelung tu Stator (diam), batang tengah yang pusingkan bilah tu Rotor (berpusing).',
+  },
+  {
+    question: 'Kenapa motor 1 fasa kena ada DUA belitan (Pemula & Larian)? Satu saja tak boleh ke?',
+    shortAnswer: 'Tak boleh, sebab bekalan 1 fasa tak boleh buat motor berpusing sendiri dari keadaan berhenti.',
+    explanation:
+      'Jika guna satu belitan sahaja, medan magnet hanya bergetar depan-belakang — motor cuma berdengung tapi tak mahu pusing. Belitan Pemula berfungsi bagi "tolakan awal" dan tentukan arah pusingan; bila sudah berpusing, Belitan Larian ambil alih kerja utama.',
+    analogy:
+      'Bayangkan pedal basikal berada tegak di atas sekali — kalau kita tekan lurus ke bawah, basikal tak gerak. Kena tolak sikit ke depan dulu (Belitan Pemula), barulah boleh kayuh lancar (Belitan Larian)!',
+  },
+  {
+    question: 'Suis empar tu fungsi dia apa sebenarnya? Kenapa dia duduk dalam motor?',
+    shortAnswer: 'Tugasnya putuskan (matikan) belitan pemula secara automatik bila motor sudah laju 75%.',
+    explanation:
+      'Masa motor baru start, suis empar BERSAMBUNG supaya elektrik masuk ke belitan pemula. Bila motor dah laju 75%–80%, daya pusingan buka suis empar (jadi TAK BERSAMBUNG) supaya belitan pemula tidak panas dan terbakar.',
+    analogy:
+      'Macam butang starter motosikal — tekan masa nak hidupkan enjin saja, lepas enjin hidup mesti dilepaskan.',
+  },
+];
 
 interface Module1IntroProps {
   onNextModule: () => void;
@@ -38,11 +66,10 @@ export const Module1Intro: React.FC<Module1IntroProps> = ({ onNextModule }) => {
           </h1>
 
           <p className="text-base sm:text-lg text-indigo-50 leading-relaxed max-w-3xl">
-            <strong className="text-white">Motor elektrik</strong> ialah mesin yang menukarkan{' '}
-            <strong className="text-white">tenaga elektrik</strong> kepada{' '}
-            <strong className="text-white">tenaga mekanikal</strong>. Motor arus ulang-alik (AU) satu fasa tidak boleh
-            berputar tanpa bantuan medan magnet berputar, bersaiz kecil, penyelenggaraannya rendah, dan meluas digunakan
-            pada bekalan domestik.
+            <strong className="text-white">Motor elektrik</strong> menukar{' '}
+            <strong className="text-white">tenaga elektrik</strong> (plug 240V) menjadi{' '}
+            <strong className="text-white">putaran</strong> — sama seperti kipas siling, mesin basuh dan pam air di rumah.
+            Saiznya kecil, senang dijaga, dan perlukan sedikit &ldquo;tolakan awal&rdquo; untuk mula berpusing.
           </p>
         </div>
 
@@ -313,6 +340,8 @@ export const Module1Intro: React.FC<Module1IntroProps> = ({ onNextModule }) => {
           </div>
         </div>
       </section>
+
+      <StudentFaqSection items={MODULE1_FAQS} accent="indigo" />
 
       <div className="flex justify-end pt-4 border-t border-slate-200 dark:border-slate-800">
         <button

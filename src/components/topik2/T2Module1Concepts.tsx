@@ -61,9 +61,9 @@ export const T2Module1Concepts: React.FC<T2Module1Props> = ({ onNextModule }) =>
           </h1>
 
           <p className="text-base sm:text-lg text-teal-50 leading-relaxed max-w-3xl">
-            Setiap pemasangan dan litar pemula motor elektrik tertakluk kepada akta dan peraturan keselamatan bagi
-            memastikan perlindungan menyeluruh terhadap <strong className="text-white">pekerja</strong>,{' '}
-            <strong className="text-white">peralatan</strong>, serta <strong className="text-white">bekalan elektrik</strong>.
+            Motor elektrik <strong className="text-white">tidak boleh disambung terus ke plug begitu sahaja</strong>.
+            Ia wajib ada litar kawalan dan <strong className="text-white">4 perlindungan asas</strong> supaya{' '}
+            <strong className="text-white">pekerja selamat</strong>, motor tidak terbakar, dan bekalan elektrik terkawal.
           </p>
         </div>
 

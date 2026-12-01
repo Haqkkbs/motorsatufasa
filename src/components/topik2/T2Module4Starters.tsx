@@ -16,6 +16,26 @@ import {
   T2_STARTER_WALKTHROUGHS,
 } from '../../data/topik2Data';
 import { PdfFigure } from '../PdfFigure';
+import { StudentFaqSection, StudentFaqItem } from '../StudentFaqSection';
+
+const T2_STARTER_FAQS: StudentFaqItem[] = [
+  {
+    question: 'Kenapa motor besar (10 HP ke atas) tak boleh pakai DOL saja, mesti pakai Star-Delta?',
+    shortAnswer: 'Sebab masa baru start, motor besar tarik arus elektrik 6 hingga 8 kali ganda — boleh buat lampu kilang malap dan MCB trip!',
+    explanation:
+      'Pemula Bintang-Delta (Star-Delta) mulakan motor dalam sambungan Bintang (Star) dahulu supaya arus permulaan turun kepada kira-kira 1/3 sahaja (lebih lembut dan selamat). Selepas beberapa saat bila motor sudah laju (~75%–80%), pemasa (Timer) tukar automatik ke sambungan Delta supaya motor bekerja pada kuasa penuh.',
+    analogy:
+      'Macam kereta manual — kita mula gerak guna Gear 1 (Star) yang lembut, bila dah laju baru tukar ke Gear 4/5 (Delta). Kalau terus masuk Gear 5 dari berhenti, enjin mesti tersentap dan mati!',
+  },
+  {
+    question: 'Kenapa dalam litar Maju-Songsang (Forward-Reverse) mesti ada saling kunci (interlock)?',
+    shortAnswer: 'Untuk elak penyentuh Maju (F) dan Songsang (R) hidup serentak — kalau hidup serentak, berlaku litar pintas (meletup/trip)!',
+    explanation:
+      'Dalam litar Maju-Songsang, 2 fasa diterbalikkan untuk tukar arah pusingan motor. Jika penyentuh Maju dan Songsang masuk sekali gus, dua fasa berbeza akan bersentuh terus dan hasilkan litar pintas besar. Sebab itu sesentuh NC (21-22) dipasang bersilang supaya bila Maju hidup, laluan ke Songsang terkunci mati.',
+    analogy:
+      'Macam pintu keselamatan lif atau gear kereta — anda tak boleh masuk gear "Drive" dan "Reverse" pada masa yang sama!',
+  },
+];
 
 interface T2Module4StartersProps {
   onNextModule: () => void;
@@ -371,6 +391,8 @@ export const T2Module4Starters: React.FC<T2Module4StartersProps> = ({
           </div>
         )}
       </section>
+
+      <StudentFaqSection items={T2_STARTER_FAQS} accent="teal" />
 
       {/* Bottom Next Action */}
       <div className="flex justify-end pt-4 border-t border-slate-200 dark:border-slate-800">

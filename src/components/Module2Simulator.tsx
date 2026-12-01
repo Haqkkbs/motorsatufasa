@@ -1,6 +1,47 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Power, RotateCw, RotateCcw, ArrowRight, RefreshCw } from 'lucide-react';
 import { YouTubeVideoCard } from './YouTubeVideoCard';
+import { StudentFaqSection, StudentFaqItem } from './StudentFaqSection';
+
+const MODULE2_FAQS: StudentFaqItem[] = [
+  {
+    question:
+      'Suis empar tu maksudnya bila motor dah laju lebih 75% dia tak bersambung? Fungsi dia apa sebenarnya?',
+    shortAnswer:
+      'Ya, betul! Bila motor dah laju lebih 75%, suis empar akan TERBUKA (tak bersambung) untuk matikan belitan pemula.',
+    explanation:
+      'Fungsi sebenar suis empar ialah sebagai suis automatik yang hidupkan belitan pemula masa motor baru nak start sahaja, dan terus putuskan (matikan) belitan pemula bila motor sudah laju. Kenapa kena putuskan? Sebab wayar belitan pemula nipis — kalau elektrik terus mengalir lepas motor laju, ia cepat panas dan boleh hangus terbakar! Lepas 75% kelajuan, motor sudah boleh berpusing sendiri guna belitan larian (utama) sahaja.',
+    analogy:
+      'Sama macam butang starter motosikal atau kereta. Kita tekan starter sekejap saja masa nak hidupkan enjin. Bila enjin dah hidup dan laju, kita kena lepaskan (putuskan) starter — kalau terus tekan, starter akan rosak terbakar!',
+  },
+  {
+    question:
+      'Kenapa dalam nota kata suis "TERTUTUP" tu bersambung, padahal dekat rumah "tutup suis" maksudnya padam?',
+    shortAnswer:
+      'Dalam ilmu elektrik, "Tertutup (Closed)" = jambatan bersambung (arus jalan), "Terbuka (Open)" = jambatan terputus (arus berhenti).',
+    explanation:
+      'Ini perkara paling ramai pelajar keliru! Bahasa harian di rumah lain dengan bahasa kejuruteraan elektrik. Bayangkan sesentuh suis macam jambatan angkat: bila jambatan TERTUTUP (rapat), kereta (elektrik) boleh lalu. Bila jambatan TERBUKA (terangkat), ada jurang udara jadi elektrik tak boleh lalu.',
+    analogy:
+      'Ingat formula senang ni: TERTUTUP = RAPAT (Bersambung / ON), TERBUKA = RENGGANG (Tak Bersambung / OFF).',
+  },
+  {
+    question: 'Apa jadi kalau suis empar rosak dan melekat (tak nak buka lepas 75% laju)?',
+    shortAnswer: 'Belitan pemula akan panas melampau, keluar bau hangit dan motor boleh terbakar.',
+    explanation:
+      'Kalau suis empar sangkut dalam keadaan bersambung, arus elektrik akan terus mengalir masuk ke belitan pemula walaupun motor sudah laju. Lama-kelamaan penebat wayar cair, arus naik tinggi, dan pemutus litar (MCB/TOR) akan terpelantik (trip) atau motor terus rosak.',
+    analogy:
+      'Macam kita kayuh basikal laju di jalan rata tapi masih guna gear paling ringan tanpa tukar — kaki (belitan pemula) akan cepat penat dan rosak.',
+  },
+  {
+    question: 'Macam mana nak tukar arah pusingan motor 1 fasa (dari ikut jam jadi lawan jam)?',
+    shortAnswer:
+      'Tukar punca wayar pada SALAH SATU belitan sahaja (belitan pemula ATAU belitan larian) — jangan tukar kedua-duanya sekali!',
+    explanation:
+      'Arah pusingan motor 1 fasa ditentukan oleh hubungan antara belitan pemula dengan belitan larian. Jika kita terbalikkan punca wayar belitan pemula sahaja, medan magnet mula berpusing arah bertentangan. Tetapi jika kita terbalikkan kedua-dua belitan serentak (atau terbalikkan plug 240V di soket), arah pusingan motor tetap SAMA sahaja.',
+    analogy:
+      'Cuba tekan butang "Songsang (CCW)" pada simulator di atas — perhatikan hanya tanda P+ dan P− pada belitan pemula yang bertukar tempat.',
+  },
+];
 
 interface Module2SimulatorProps {
   onNextModule: () => void;
@@ -96,9 +137,9 @@ export const Module2Simulator: React.FC<Module2SimulatorProps> = ({ onNextModule
                 Konsep Segerak (Synchronous)
               </h2>
               <ul className="space-y-2.5 text-base text-slate-700 dark:text-slate-200 leading-relaxed">
-                <li>• Motor ini mempunyai <strong>kelajuan yang malar</strong> (<span className="font-mono font-semibold">Ns = Nr</span>).</li>
-                <li>• <strong>Tidak boleh bergerak sendiri</strong> kerana memerlukan penggerak sama ada daripada luar atau dalam motor untuk mencapai kelajuan hampir segerak.</li>
-                <li>• Mempunyai bahagian <strong>Pemegun</strong> (medan magnet berputar) dan <strong>Pemutar</strong> (medan magnet malar).</li>
+                <li>• Kelajuannya <strong>sentiasa tetap (malar)</strong> walaupun beban berubah (<span className="font-mono font-semibold">Ns = Nr</span>).</li>
+                <li>• <strong>Tidak boleh mula sendiri</strong> — perlukan bantuan pemutar awal supaya hampir sama laju sebelum ia terkunci pusing.</li>
+                <li>• Ada <strong>Pemegun</strong> (medan magnet berputar) dan <strong>Pemutar</strong> (magnet tetap yang ikut rapat pusingan medan).</li>
               </ul>
             </div>
 
@@ -119,9 +160,9 @@ export const Module2Simulator: React.FC<Module2SimulatorProps> = ({ onNextModule
                 Konsep Aruhan (Induction)
               </h2>
               <ul className="space-y-2.5 text-base text-slate-700 dark:text-slate-200 leading-relaxed">
-                <li>• <strong>Motor tidak segerak</strong> di mana kuasa dibekalkan kepada rotor melalui <strong>aruhan elektromagnet</strong>.</li>
-                <li>• Berputar kerana <strong>daya magnet</strong> dikenakan antara elektromagnet pegun (<strong>stator</strong>) dengan elektromagnet berputar (<strong>rotor</strong>).</li>
-                <li>• Menggunakan belitan pemula & suis empar (terbuka pada 70%–80% kelajuan penuh).</li>
+                <li>• Motor paling biasa digunakan — rotor berpusing hasil <strong>tarikan magnet (aruhan)</strong> tanpa perlu sambungan wayar terus ke rotor.</li>
+                <li>• Pemegun (stator) hasilkan medan magnet yang menarik pemutar (rotor) supaya ikut berpusing.</li>
+                <li>• Guna <strong>belitan pemula</strong> untuk tolak mula, dan <strong>suis empar</strong> akan putuskannya bila motor dah laju 75% supaya tak panas.</li>
               </ul>
             </div>
 
@@ -341,8 +382,8 @@ export const Module2Simulator: React.FC<Module2SimulatorProps> = ({ onNextModule
                         ? 'TERKUNCI SEGERAK (Ns = Nr)'
                         : 'PERLU PENGGERAK MULA'
                       : centrifugalSwitchClosed
-                        ? 'TERTUTUP (HIDUP)'
-                        : 'TERBUKA (TERPUTUS)'}
+                        ? 'BERSAMBUNG (TERTUTUP)'
+                        : 'TAK BERSAMBUNG (TERBUKA)'}
                   </text>
 
                   <line x1="16" y1="152" x2="202" y2="152" className="stroke-slate-200 dark:stroke-slate-800" strokeWidth="1" />
@@ -387,25 +428,25 @@ export const Module2Simulator: React.FC<Module2SimulatorProps> = ({ onNextModule
             <div className="p-4 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-900 text-sm sm:text-base text-slate-800 dark:text-slate-200 leading-relaxed">
               {!powerOn ? (
                 <span>
-                  <strong>Bekalan Dimatikan:</strong> Tiada medan magnet berputar pada pemegun. Suis empar kembali <strong>tertutup (hidup)</strong> apabila rotor pegun.
+                  <strong>Bekalan Dimatikan:</strong> Motor berhenti. Suis empar kembali <strong>bersambung (tertutup)</strong> supaya sedia bantu motor start semula nanti.
                 </span>
               ) : simMode === 'segerak' ? (
                 speedPct >= 85 ? (
                   <span>
-                    <strong>Terkunci Segerak:</strong> Rotor kini terkunci bersama medan pemegun pada kelajuan malar <span className="font-mono font-bold">Ns = Nr = {nsRpm} RPM</span>.
+                    <strong>Terkunci Segerak:</strong> Rotor kini terkunci rapat bersama medan pemegun pada kelajuan tetap <span className="font-mono font-bold">Ns = Nr = {nsRpm} RPM</span>.
                   </span>
                 ) : (
                   <span>
-                    <strong>Fasa Permulaan Segerak:</strong> Motor segerak tidak boleh bergerak sendiri. Tingkatkan kelajuan bantuan permulaan hingga ≥ 85% supaya terkunci.
+                    <strong>Fasa Permulaan Segerak:</strong> Motor segerak tak boleh start sendiri. Naikkan kelajuan bantuan hingga ≥ 85% supaya ia terkunci.
                   </span>
                 )
               ) : centrifugalSwitchClosed ? (
                 <span>
-                  <strong>Fasa Permulaan (&lt; 75% Kelajuan):</strong> Suis empar <strong>tertutup</strong>. Kedua-dua belitan larian dan belitan pemula aktif untuk memulakan rotor.
+                  <strong>Masa Baru Start (&lt; 75% Laju):</strong> Suis empar <strong>BERSAMBUNG (tertutup)</strong>. Belitan pemula & belitan larian sama-sama aktif tolong tolak motor berpusing.
                 </span>
               ) : (
                 <span>
-                  <strong>Fasa Kendalian Normal (≥ 75% Kelajuan):</strong> Daya empar telah <strong>membuka suis empar</strong>. Belitan pemula terputus dan motor beroperasi hanya dengan belitan utama.
+                  <strong>Dah Laju (≥ 75% Laju):</strong> Suis empar <strong>TERBUKA (tak bersambung / terputus)</strong>! Belitan pemula dimatikan supaya tak panas terbakar — motor terus pusing guna belitan larian sahaja.
                 </span>
               )}
             </div>
@@ -544,6 +585,8 @@ export const Module2Simulator: React.FC<Module2SimulatorProps> = ({ onNextModule
           </div>
         </div>
       </section>
+
+      <StudentFaqSection items={MODULE2_FAQS} accent="indigo" />
 
       <div className="flex justify-end pt-4 border-t border-slate-200 dark:border-slate-800">
         <button

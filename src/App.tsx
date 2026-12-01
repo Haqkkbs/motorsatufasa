@@ -160,14 +160,14 @@ function loadInitialFontScale(): TextScale {
   } catch {
     // Ignore storage read errors
   }
-  return 'lg'; // Larger, comfortable default typography
+  return 'lg';
 }
 
 export default function App() {
   const [progress, setProgress] = useState<SavedProgress>(loadInitialProgress);
   const [isDark, setIsDark] = useState<boolean>(loadInitialTheme);
   const [textScale, setTextScale] = useState<TextScale>(loadInitialFontScale);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
+  const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
   const [confirmReset, setConfirmReset] = useState<boolean>(false);
 
   const isTopik2 = progress.activeTopic === 'topik2';
@@ -213,7 +213,7 @@ export default function App() {
       ...prev,
       activeTopic: topic,
     }));
-    setMobileMenuOpen(false);
+    setDrawerOpen(false);
     setConfirmReset(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -239,15 +239,15 @@ export default function App() {
         visitedIds: visited,
       };
     });
-    setMobileMenuOpen(false);
+    setDrawerOpen(false);
     setConfirmReset(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const goToNextModule = () => {
-    const currentIdx = currentModules.findIndex((m) => m.id === currentActiveId);
-    if (currentIdx >= 0 && currentIdx < currentModules.length - 1) {
-      selectModule(currentModules[currentIdx + 1].id);
+    const idx = currentModules.findIndex((m) => m.id === currentActiveId);
+    if (idx >= 0 && idx < currentModules.length - 1) {
+      selectModule(currentModules[idx + 1].id);
     }
   };
 
@@ -288,7 +288,7 @@ export default function App() {
       };
     });
     setConfirmReset(false);
-    setMobileMenuOpen(false);
+    setDrawerOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -296,9 +296,9 @@ export default function App() {
     (currentVisitedIds.length / currentModules.length) * 100
   );
 
-  const renderSidebarContent = () => (
+  const renderDrawerContent = () => (
     <div className="flex flex-col h-full">
-      {/* Course Identity + Topic Switcher inside Sidebar */}
+      {/* Course Identity + Topic Switcher inside Drawer */}
       <div className="p-5 border-b border-slate-200/90 dark:border-slate-800 bg-gradient-to-br from-indigo-50/80 via-white to-teal-50/50 dark:from-indigo-950/40 dark:via-slate-900 dark:to-teal-950/20 space-y-3.5">
         <div>
           <div className="text-xs font-mono font-bold text-indigo-700 dark:text-indigo-400">
@@ -312,7 +312,6 @@ export default function App() {
           </div>
         </div>
 
-        {/* Clean Topik 1 / Topik 2 Switcher */}
         <div
           className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-200/75 dark:bg-slate-900 border border-slate-200 dark:border-slate-800"
           role="tablist"
@@ -353,7 +352,7 @@ export default function App() {
         </div>
       </div>
 
-      {/* Module Navigation List */}
+      {/* Module List inside Drawer */}
       <nav
         className="flex-1 overflow-y-auto p-3 space-y-1.5"
         aria-label="Senarai Modul Pembelajaran"
@@ -405,9 +404,8 @@ export default function App() {
         })}
       </nav>
 
-      {/* Font Size Control + Progress Summary & Reset */}
+      {/* Controls & Progress inside Drawer */}
       <div className="p-4 border-t border-slate-200 dark:border-slate-800 space-y-3.5 bg-slate-50/90 dark:bg-slate-950/50">
-        {/* Text Scale Control */}
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-400">
             <Type className="w-3.5 h-3.5" />
@@ -493,55 +491,71 @@ export default function App() {
     </div>
   );
 
+  const activeModule = currentModules.find((m) => m.id === currentActiveId);
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDrawerOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [drawerOpen]);
+
   return (
     <div className="min-h-screen bg-[#F3F6FC] dark:bg-[#080D1A] text-slate-900 dark:text-slate-100 flex flex-col">
-      {/* Compact Sticky Top Progress Header */}
-      <header className="sticky top-0 z-30 h-14 bg-white/95 dark:bg-[#0D1426]/95 backdrop-blur border-b border-slate-200/90 dark:border-slate-800">
-        <div className="h-full max-w-[1440px] mx-auto px-4 lg:px-6 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
+      {/* Compact Sticky Full-Width Top Header */}
+      <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#0D1426]/95 backdrop-blur border-b border-slate-200/90 dark:border-slate-800">
+        {/* Single Slim Bar: Menu Trigger, Title, Topic Switcher, Font Size & Theme */}
+        <div className="h-14 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
-              onClick={() => setMobileMenuOpen(true)}
+              onClick={() => setDrawerOpen((open) => !open)}
+              aria-expanded={drawerOpen}
               aria-label="Buka menu modul"
-              className="lg:hidden p-2 -ml-2 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer shrink-0"
+              title="Buka Menu Modul"
+              className="inline-flex items-center gap-2 px-3 py-1.5 -ml-1 rounded-xl bg-slate-100 dark:bg-slate-800/90 text-slate-800 dark:text-slate-100 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 hover:text-indigo-700 dark:hover:text-indigo-300 border border-slate-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-700 text-xs sm:text-sm font-semibold interactive-transition cursor-pointer shrink-0"
             >
-              <Menu className="w-5 h-5" />
+              <Menu className="w-4.5 h-4.5" />
+              <span>Menu</span>
             </button>
 
             <button
               type="button"
               onClick={() => selectModule(isTopik2 ? 't2-konsep' : 'pengenalan')}
-              className="font-display font-bold text-base sm:text-lg tracking-tight text-slate-900 dark:text-slate-50 truncate cursor-pointer whitespace-nowrap"
+              className="font-display font-bold text-sm sm:text-base lg:text-lg tracking-tight text-slate-900 dark:text-slate-50 truncate cursor-pointer whitespace-nowrap"
             >
               <span className="text-indigo-700 dark:text-indigo-400">
                 {currentMeta.code}
               </span>
-              <span className="mx-2 text-slate-300 dark:text-slate-600">·</span>
+              <span className="mx-1.5 sm:mx-2 text-slate-300 dark:text-slate-600">·</span>
               <span>{currentMeta.subjectTitle}</span>
+              {activeModule && (
+                <span className="hidden xl:inline text-sm font-normal text-slate-500 dark:text-slate-400">
+                  <span className="mx-2 text-slate-300 dark:text-slate-600">/</span>
+                  {activeModule.number}. {activeModule.shortTitle}
+                </span>
+              )}
             </button>
           </div>
 
-          <div className="hidden sm:flex items-center gap-3 flex-1 max-w-xs">
-            <div className="flex-1 h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
-              <div
-                className="h-full bg-gradient-to-r from-indigo-600 via-blue-600 to-teal-500 rounded-full interactive-transition"
-                style={{ width: `${completionPct}%` }}
-              />
-            </div>
-            <span className="font-mono text-xs sm:text-sm font-bold tabular-nums text-indigo-700 dark:text-indigo-300 whitespace-nowrap shrink-0">
-              {completionPct}% SIAP
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2.5 shrink-0">
-            {/* Quick Topic Toggle on small/medium screens too */}
-            <div className="hidden md:flex p-0.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+          {/* Right Action Controls */}
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Topic Switcher */}
+            <div
+              className="flex p-0.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
+              role="tablist"
+              aria-label="Tukar Topik"
+            >
               <button
                 type="button"
+                role="tab"
+                aria-selected={!isTopik2}
                 onClick={() => switchTopic('topik1')}
-                className={`px-3 py-1 rounded-lg text-xs font-bold interactive-transition cursor-pointer whitespace-nowrap ${
+                className={`px-2.5 sm:px-3 py-1 rounded-lg text-xs font-bold interactive-transition cursor-pointer whitespace-nowrap ${
                   !isTopik2
-                    ? 'bg-indigo-600 text-white'
+                    ? 'bg-indigo-600 text-white shadow-xs'
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
@@ -549,10 +563,12 @@ export default function App() {
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={isTopik2}
                 onClick={() => switchTopic('topik2')}
-                className={`px-3 py-1 rounded-lg text-xs font-bold interactive-transition cursor-pointer whitespace-nowrap ${
+                className={`px-2.5 sm:px-3 py-1 rounded-lg text-xs font-bold interactive-transition cursor-pointer whitespace-nowrap ${
                   isTopik2
-                    ? 'bg-teal-600 text-white'
+                    ? 'bg-teal-600 text-white shadow-xs'
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
@@ -560,136 +576,161 @@ export default function App() {
               </button>
             </div>
 
-            <span className="sm:hidden font-mono text-xs font-bold tabular-nums text-indigo-700 dark:text-indigo-400 whitespace-nowrap">
+            {/* Quick Text Scale on Desktop */}
+            <div className="hidden lg:flex p-0.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+              {(
+                [
+                  { id: 'normal', label: 'A' },
+                  { id: 'lg', label: 'A+' },
+                  { id: 'xl', label: 'A++' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setTextScale(opt.id)}
+                  className={`px-2 py-1 rounded-lg text-xs font-mono font-bold interactive-transition cursor-pointer ${
+                    textScale === opt.id
+                      ? 'bg-white dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Compact Progress Pill */}
+            <span className="hidden md:inline-block font-mono text-xs font-bold tabular-nums px-2.5 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800 whitespace-nowrap">
               {completionPct}%
             </span>
+
+            {/* Dark/Light Toggle */}
             <button
               type="button"
               onClick={() => setIsDark((d) => !d)}
               aria-label={isDark ? 'Tukar ke Mod Cerah' : 'Tukar ke Mod Gelap'}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:border-indigo-400 interactive-transition cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-indigo-400 interactive-transition cursor-pointer whitespace-nowrap shrink-0"
             >
               {isDark ? (
                 <Sun className="w-4 h-4 text-amber-400" />
               ) : (
                 <Moon className="w-4 h-4 text-indigo-600" />
               )}
-              <span className="hidden sm:inline">
-                {isDark ? 'Mod Cerah' : 'Mod Gelap'}
+              <span className="hidden lg:inline">
+                {isDark ? 'Cerah' : 'Gelap'}
               </span>
             </button>
           </div>
         </div>
-        <div className="sm:hidden h-1 w-full bg-slate-200 dark:bg-slate-800">
+
+        {/* Thin Full-Width Progress Line */}
+        <div className="h-1 w-full bg-slate-200/80 dark:bg-slate-800">
           <div
-            className="h-full bg-gradient-to-r from-indigo-600 to-teal-500 interactive-transition"
+            className="h-full bg-gradient-to-r from-indigo-600 via-blue-600 to-teal-500 interactive-transition"
             style={{ width: `${completionPct}%` }}
           />
         </div>
       </header>
 
-      {/* Mobile Drawer Overlay */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 z-40 lg:hidden flex">
+      {/* Slide-Over Drawer Overlay (Available on ALL screen sizes via Menu button) */}
+      {drawerOpen && (
+        <div className="fixed inset-0 z-50 flex">
           <div
             className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
-            onClick={() => setMobileMenuOpen(false)}
+            onClick={() => setDrawerOpen(false)}
           />
-          <aside className="relative z-50 w-84 max-w-[88vw] h-full bg-white dark:bg-[#0D1426] border-r border-slate-200 dark:border-slate-800 flex flex-col">
+          <aside className="relative z-50 w-84 max-w-[88vw] h-full bg-white dark:bg-[#0D1426] border-r border-slate-200 dark:border-slate-800 flex flex-col shadow-2xl">
             <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-800">
               <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                Navigasi Topik & Modul
+                Menu Penuh & Tetapan
               </span>
               <button
                 type="button"
-                onClick={() => setMobileMenuOpen(false)}
+                onClick={() => setDrawerOpen(false)}
                 aria-label="Tutup menu"
                 className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="flex-1 overflow-hidden">{renderSidebarContent()}</div>
+            <div className="flex-1 overflow-hidden">{renderDrawerContent()}</div>
           </aside>
         </div>
       )}
 
-      {/* Main Content Shell */}
-      <div className="flex-1 max-w-[1440px] w-full mx-auto flex">
-        <aside className="hidden lg:block w-80 shrink-0 border-r border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0D1426] sticky top-14 h-[calc(100vh-3.5rem)]">
-          {renderSidebarContent()}
-        </aside>
+      {/* Full-Screen Main Content Shell (No Permanent Desktop Sidebar!) */}
+      <main className="flex-1 w-full px-4 sm:px-8 lg:px-12 py-7 sm:py-9">
+        <div className="max-w-[1360px] mx-auto">
+          {/* TOPIK 1 MODULES */}
+          {!isTopik2 && (
+            <>
+              {progress.activeModuleId === 'pengenalan' && (
+                <Module1Intro onNextModule={goToNextModule} />
+              )}
+              {progress.activeModuleId === 'simulator' && (
+                <Module2Simulator onNextModule={goToNextModule} />
+              )}
+              {progress.activeModuleId === 'jenis-kalkulator' && (
+                <Module3CalculatorTypes onNextModule={goToNextModule} />
+              )}
+              {progress.activeModuleId === 'proses' && (
+                <Module4ProcessSim onNextModule={goToNextModule} />
+              )}
+              {progress.activeModuleId === 'plat-nama' && (
+                <Module5Nameplate onNextModule={goToNextModule} />
+              )}
+              {progress.activeModuleId === 'aplikasi' && (
+                <Module6Applications onNextModule={goToNextModule} />
+              )}
+              {progress.activeModuleId === 'peta-minda' && (
+                <Module8MindMap onNavigateModule={selectModule} />
+              )}
+              {progress.activeModuleId === 'kuiz' && (
+                <Module7Quiz onQuizComplete={(score) => handleQuizComplete(score)} />
+              )}
+            </>
+          )}
 
-        <main className="flex-1 min-w-0 px-4 sm:px-8 lg:px-11 py-8 sm:py-10">
-          <div className="max-w-5xl mx-auto">
-            {/* TOPIK 1 MODULES (100% Untouched) */}
-            {!isTopik2 && (
-              <>
-                {progress.activeModuleId === 'pengenalan' && (
-                  <Module1Intro onNextModule={goToNextModule} />
-                )}
-                {progress.activeModuleId === 'simulator' && (
-                  <Module2Simulator onNextModule={goToNextModule} />
-                )}
-                {progress.activeModuleId === 'jenis-kalkulator' && (
-                  <Module3CalculatorTypes onNextModule={goToNextModule} />
-                )}
-                {progress.activeModuleId === 'proses' && (
-                  <Module4ProcessSim onNextModule={goToNextModule} />
-                )}
-                {progress.activeModuleId === 'plat-nama' && (
-                  <Module5Nameplate onNextModule={goToNextModule} />
-                )}
-                {progress.activeModuleId === 'aplikasi' && (
-                  <Module6Applications onNextModule={goToNextModule} />
-                )}
-                {progress.activeModuleId === 'peta-minda' && (
-                  <Module8MindMap onNavigateModule={selectModule} />
-                )}
-                {progress.activeModuleId === 'kuiz' && (
-                  <Module7Quiz onQuizComplete={(score) => handleQuizComplete(score)} />
-                )}
-              </>
-            )}
+          {/* TOPIK 2 MODULES */}
+          {isTopik2 && (
+            <>
+              {progress.t2ActiveModuleId === 't2-konsep' && (
+                <T2Module1Concepts onNextModule={goToNextModule} />
+              )}
+              {progress.t2ActiveModuleId === 't2-jenis-sim' && (
+                <T2Module2ControlSim onNextModule={goToNextModule} />
+              )}
+              {progress.t2ActiveModuleId === 't2-komponen' && (
+                <T2Module3Components onNextModule={goToNextModule} />
+              )}
+              {progress.t2ActiveModuleId === 't2-pemula' && (
+                <T2Module4Starters onNextModule={goToNextModule} />
+              )}
+              {progress.t2ActiveModuleId === 't2-peta-minda' && (
+                <T2Module5MindMap onNavigateModule={selectModule} />
+              )}
+              {progress.t2ActiveModuleId === 't2-kuiz' && (
+                <T2Module6Quiz onQuizComplete={(score) => handleQuizComplete(score)} />
+              )}
+            </>
+          )}
 
-            {/* TOPIK 2 MODULES */}
-            {isTopik2 && (
-              <>
-                {progress.t2ActiveModuleId === 't2-konsep' && (
-                  <T2Module1Concepts onNextModule={goToNextModule} />
-                )}
-                {progress.t2ActiveModuleId === 't2-jenis-sim' && (
-                  <T2Module2ControlSim onNextModule={goToNextModule} />
-                )}
-                {progress.t2ActiveModuleId === 't2-komponen' && (
-                  <T2Module3Components onNextModule={goToNextModule} />
-                )}
-                {progress.t2ActiveModuleId === 't2-pemula' && (
-                  <T2Module4Starters onNextModule={goToNextModule} />
-                )}
-                {progress.t2ActiveModuleId === 't2-peta-minda' && (
-                  <T2Module5MindMap onNavigateModule={selectModule} />
-                )}
-                {progress.t2ActiveModuleId === 't2-kuiz' && (
-                  <T2Module6Quiz onQuizComplete={(score) => handleQuizComplete(score)} />
-                )}
-              </>
-            )}
-
-            <footer className="mt-14 pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-500 dark:text-slate-400">
-              <span>
-                {currentMeta.code} · {currentMeta.topicTitle}
-              </span>
-              <span>
-                {isTopik2
-                  ? 'Nota Pembelajaran Interaktif Pemasangan & Kawalan Motor'
-                  : 'Nota Pembelajaran Interaktif Motor Elektrik Satu Fasa'}
-              </span>
-            </footer>
-          </div>
-        </main>
-      </div>
+          <footer className="mt-14 pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-500 dark:text-slate-400">
+            <span>
+              {currentMeta.code} · {currentMeta.topicTitle}
+            </span>
+            <span>
+              {isTopik2
+                ? 'Nota Pembelajaran Interaktif Pemasangan & Kawalan Motor'
+                : 'Nota Pembelajaran Interaktif Motor Elektrik Satu Fasa'}
+            </span>
+          </footer>
+        </div>
+      </main>
     </div>
   );
 }
+
+
 

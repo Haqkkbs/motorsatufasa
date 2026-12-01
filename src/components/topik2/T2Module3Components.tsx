@@ -13,6 +13,34 @@ import {
   T2ComponentCategory,
 } from '../../data/topik2Data';
 import { PdfFigure } from '../PdfFigure';
+import { StudentFaqSection, StudentFaqItem } from '../StudentFaqSection';
+
+const T2_COMPONENT_FAQS: StudentFaqItem[] = [
+  {
+    question: 'Apa beza NO dengan NC — mana satu untuk butang START, mana satu untuk butang STOP?',
+    shortAnswer: 'NO (Normally Open) = Butang START (Hijau). NC (Normally Closed) = Butang STOP (Merah).',
+    explanation:
+      'NO maksudnya asal TAK BERSAMBUNG — bila ditekan baru arus lalu untuk hidupkan motor. NC pula asal BERSAMBUNG — arus memang lalu melaluinya, tapi bila kita tekan butang STOP, sambungan terputus dan motor terus berhenti.',
+    analogy:
+      'NO macam loceng rumah (tekan baru bunyi = START). NC macam suis lampu peti sejuk (bila ditekan, sambungan putus = STOP).',
+  },
+  {
+    question: 'Kenapa kita kena pakai Penyentuh (Contactor) dan bukan suis biasa saja untuk hidupkan motor?',
+    shortAnswer: 'Sebab motor tarik arus besar — penyentuh asingkan suis tekan di tangan (arus kecil) dengan talian kuasa besar motor.',
+    explanation:
+      'Dengan penyentuh, kita tekan butang kecil dengan selamat, gegelung A1-A2 jadi magnet, lalu tarik sesentuh kuasa besar (L1-L2-L3) untuk sambungkan motor. Selain itu, penyentuh ada fungsi "kunci sendiri" (holding contact 13-14) supaya motor tak terus mati bila jari dilepaskan dari butang START — dan bila elektrik blackout, motor tak hidup mengejut sendiri.',
+    analogy:
+      'Macam guna alat kawalan jauh (remote) untuk buka pagar besi yang berat — jari kita cuma tekan butang kecil, tapi kerja berat dibuat oleh mekanisme penyentuh.',
+  },
+  {
+    question: 'Kenapa TOR (Geganti Beban Lampau) guna pin 95-96 untuk potong litar kawalan, bukan potong terus wayar besar motor?',
+    shortAnswer: 'Sebab potong litar kawalan jauh lebih pantas, selamat dan tak keluarkan percikan api besar.',
+    explanation:
+      'Bila motor terlebih beban dan panas, kepingan dwilogam dalam TOR membengkok lalu membuka sesentuh NC (95-96). Bila 95-96 terputus, elektrik ke gegelung penyentuh (A1-A2) terus mati — jadi penyentuh melepaskan kesemua 3 fasa bekalan motor serentak! Pada masa sama, pin 97-98 (NO) tertutup untuk nyalakan lampu amaran TRIP.',
+    analogy:
+      'Macam pengawal keselamatan telefon bilik kawalan suruh tutup suis utama — lebih cepat dan selamat daripada dia tahan pintu besar dengan tangan sendiri.',
+  },
+];
 
 interface T2Module3ComponentsProps {
   onNextModule: () => void;
@@ -444,6 +472,8 @@ export const T2Module3Components: React.FC<T2Module3ComponentsProps> = ({
           </div>
         </div>
       </section>
+
+      <StudentFaqSection items={T2_COMPONENT_FAQS} accent="teal" />
 
       {/* Bottom Next Action */}
       <div className="flex justify-end pt-4 border-t border-slate-200 dark:border-slate-800">
