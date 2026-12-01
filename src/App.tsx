@@ -15,8 +15,12 @@ import {
   X,
   RotateCcw,
   Type,
+  ShieldCheck,
+  Cpu,
+  Wrench,
 } from 'lucide-react';
 import { COURSE_META, MODULES } from './data/motorData';
+import { T2_COURSE_META, T2_MODULES } from './data/topik2Data';
 import { Module1Intro } from './components/Module1Intro';
 import { Module2Simulator } from './components/Module2Simulator';
 import { Module3CalculatorTypes } from './components/Module3CalculatorTypes';
@@ -25,20 +29,32 @@ import { Module5Nameplate } from './components/Module5Nameplate';
 import { Module6Applications } from './components/Module6Applications';
 import { Module8MindMap } from './components/Module8MindMap';
 import { Module7Quiz } from './components/Module7Quiz';
+import { T2Module1Concepts } from './components/topik2/T2Module1Concepts';
+import { T2Module2ControlSim } from './components/topik2/T2Module2ControlSim';
+import { T2Module3Components } from './components/topik2/T2Module3Components';
+import { T2Module4Starters } from './components/topik2/T2Module4Starters';
+import { T2Module5MindMap } from './components/topik2/T2Module5MindMap';
+import { T2Module6Quiz } from './components/topik2/T2Module6Quiz';
 
 const STORAGE_KEY_PROGRESS = 'see20132_motor_progress_v2';
 const STORAGE_KEY_THEME = 'see20132_motor_theme_v1';
 const STORAGE_KEY_FONT = 'see20132_motor_font_v1';
 
 type TextScale = 'normal' | 'lg' | 'xl';
+type TopicId = 'topik1' | 'topik2';
 
 interface SavedProgress {
+  activeTopic: TopicId;
   visitedIds: string[];
   activeModuleId: string;
   bestQuizScore: number | null;
+  t2VisitedIds: string[];
+  t2ActiveModuleId: string;
+  t2BestQuizScore: number | null;
 }
 
 const MODULE_ICONS: Record<string, React.FC<{ className?: string }>> = {
+  // Topik 1
   pengenalan: BookOpen,
   simulator: Sliders,
   'jenis-kalkulator': Calculator,
@@ -47,9 +63,17 @@ const MODULE_ICONS: Record<string, React.FC<{ className?: string }>> = {
   aplikasi: Layers,
   'peta-minda': GitBranch,
   kuiz: ClipboardCheck,
+  // Topik 2
+  't2-konsep': ShieldCheck,
+  't2-jenis-sim': Sliders,
+  't2-komponen': Cpu,
+  't2-pemula': Wrench,
+  't2-peta-minda': GitBranch,
+  't2-kuiz': ClipboardCheck,
 };
 
 const MODULE_ICON_COLORS: Record<string, string> = {
+  // Topik 1
   pengenalan: 'text-indigo-600 dark:text-indigo-400',
   simulator: 'text-sky-600 dark:text-sky-400',
   'jenis-kalkulator': 'text-teal-600 dark:text-teal-400',
@@ -58,35 +82,63 @@ const MODULE_ICON_COLORS: Record<string, string> = {
   aplikasi: 'text-violet-600 dark:text-violet-400',
   'peta-minda': 'text-cyan-600 dark:text-cyan-400',
   kuiz: 'text-rose-600 dark:text-rose-400',
+  // Topik 2
+  't2-konsep': 'text-indigo-600 dark:text-indigo-400',
+  't2-jenis-sim': 'text-sky-600 dark:text-sky-400',
+  't2-komponen': 'text-teal-600 dark:text-teal-400',
+  't2-pemula': 'text-amber-600 dark:text-amber-400',
+  't2-peta-minda': 'text-cyan-600 dark:text-cyan-400',
+  't2-kuiz': 'text-rose-600 dark:text-rose-400',
 };
 
 function loadInitialProgress(): SavedProgress {
+  const validT1 = new Set(MODULES.map((m) => m.id));
+  const validT2 = new Set(T2_MODULES.map((m) => m.id));
+
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY_PROGRESS);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<SavedProgress>;
-      const validIds = new Set(MODULES.map((m) => m.id));
       const visited = Array.isArray(parsed.visitedIds)
-        ? parsed.visitedIds.filter((id) => validIds.has(id))
+        ? parsed.visitedIds.filter((id) => validT1.has(id))
         : ['pengenalan'];
       const active =
-        typeof parsed.activeModuleId === 'string' && validIds.has(parsed.activeModuleId)
+        typeof parsed.activeModuleId === 'string' && validT1.has(parsed.activeModuleId)
           ? parsed.activeModuleId
           : 'pengenalan';
       if (!visited.includes(active)) visited.push(active);
+
+      const t2Visited = Array.isArray(parsed.t2VisitedIds)
+        ? parsed.t2VisitedIds.filter((id) => validT2.has(id))
+        : ['t2-konsep'];
+      const t2Active =
+        typeof parsed.t2ActiveModuleId === 'string' && validT2.has(parsed.t2ActiveModuleId)
+          ? parsed.t2ActiveModuleId
+          : 't2-konsep';
+      if (!t2Visited.includes(t2Active)) t2Visited.push(t2Active);
+
       return {
+        activeTopic: parsed.activeTopic === 'topik2' ? 'topik2' : 'topik1',
         visitedIds: visited.length > 0 ? visited : ['pengenalan'],
         activeModuleId: active,
         bestQuizScore: typeof parsed.bestQuizScore === 'number' ? parsed.bestQuizScore : null,
+        t2VisitedIds: t2Visited.length > 0 ? t2Visited : ['t2-konsep'],
+        t2ActiveModuleId: t2Active,
+        t2BestQuizScore:
+          typeof parsed.t2BestQuizScore === 'number' ? parsed.t2BestQuizScore : null,
       };
     }
   } catch {
     // Fallback cleanly
   }
   return {
+    activeTopic: 'topik1',
     visitedIds: ['pengenalan'],
     activeModuleId: 'pengenalan',
     bestQuizScore: null,
+    t2VisitedIds: ['t2-konsep'],
+    t2ActiveModuleId: 't2-konsep',
+    t2BestQuizScore: null,
   };
 }
 
@@ -118,6 +170,14 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
   const [confirmReset, setConfirmReset] = useState<boolean>(false);
 
+  const isTopik2 = progress.activeTopic === 'topik2';
+  const currentModules = isTopik2 ? T2_MODULES : MODULES;
+  const currentMeta = isTopik2 ? T2_COURSE_META : COURSE_META;
+  const currentActiveId = isTopik2 ? progress.t2ActiveModuleId : progress.activeModuleId;
+  const currentVisitedIds = isTopik2 ? progress.t2VisitedIds : progress.visitedIds;
+  const currentBestQuizScore = isTopik2 ? progress.t2BestQuizScore : progress.bestQuizScore;
+  const currentQuizTotal = isTopik2 ? 12 : 15;
+
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('dark', isDark);
@@ -148,8 +208,28 @@ export default function App() {
     }
   }, [progress]);
 
+  const switchTopic = (topic: TopicId) => {
+    setProgress((prev) => ({
+      ...prev,
+      activeTopic: topic,
+    }));
+    setMobileMenuOpen(false);
+    setConfirmReset(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const selectModule = (id: string) => {
     setProgress((prev) => {
+      if (prev.activeTopic === 'topik2') {
+        const visited = prev.t2VisitedIds.includes(id)
+          ? prev.t2VisitedIds
+          : [...prev.t2VisitedIds, id];
+        return {
+          ...prev,
+          t2ActiveModuleId: id,
+          t2VisitedIds: visited,
+        };
+      }
       const visited = prev.visitedIds.includes(id)
         ? prev.visitedIds
         : [...prev.visitedIds, id];
@@ -165,55 +245,125 @@ export default function App() {
   };
 
   const goToNextModule = () => {
-    const currentIdx = MODULES.findIndex((m) => m.id === progress.activeModuleId);
-    if (currentIdx >= 0 && currentIdx < MODULES.length - 1) {
-      selectModule(MODULES[currentIdx + 1].id);
+    const currentIdx = currentModules.findIndex((m) => m.id === currentActiveId);
+    if (currentIdx >= 0 && currentIdx < currentModules.length - 1) {
+      selectModule(currentModules[currentIdx + 1].id);
     }
   };
 
   const handleQuizComplete = (score: number) => {
-    setProgress((prev) => ({
-      ...prev,
-      bestQuizScore:
-        prev.bestQuizScore === null ? score : Math.max(prev.bestQuizScore, score),
-    }));
+    setProgress((prev) => {
+      if (prev.activeTopic === 'topik2') {
+        return {
+          ...prev,
+          t2BestQuizScore:
+            prev.t2BestQuizScore === null
+              ? score
+              : Math.max(prev.t2BestQuizScore, score),
+        };
+      }
+      return {
+        ...prev,
+        bestQuizScore:
+          prev.bestQuizScore === null ? score : Math.max(prev.bestQuizScore, score),
+      };
+    });
   };
 
   const handleResetProgress = () => {
-    setProgress({
-      visitedIds: ['pengenalan'],
-      activeModuleId: 'pengenalan',
-      bestQuizScore: null,
+    setProgress((prev) => {
+      if (prev.activeTopic === 'topik2') {
+        return {
+          ...prev,
+          t2VisitedIds: ['t2-konsep'],
+          t2ActiveModuleId: 't2-konsep',
+          t2BestQuizScore: null,
+        };
+      }
+      return {
+        ...prev,
+        visitedIds: ['pengenalan'],
+        activeModuleId: 'pengenalan',
+        bestQuizScore: null,
+      };
     });
     setConfirmReset(false);
     setMobileMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const completionPct = Math.round((progress.visitedIds.length / MODULES.length) * 100);
+  const completionPct = Math.round(
+    (currentVisitedIds.length / currentModules.length) * 100
+  );
 
   const renderSidebarContent = () => (
     <div className="flex flex-col h-full">
-      {/* Course Identity inside Sidebar */}
-      <div className="p-5 border-b border-slate-200/90 dark:border-slate-800 bg-gradient-to-br from-indigo-50/80 via-white to-teal-50/50 dark:from-indigo-950/40 dark:via-slate-900 dark:to-teal-950/20">
-        <div className="text-xs font-mono font-bold text-indigo-700 dark:text-indigo-400">
-          {COURSE_META.code}
+      {/* Course Identity + Topic Switcher inside Sidebar */}
+      <div className="p-5 border-b border-slate-200/90 dark:border-slate-800 bg-gradient-to-br from-indigo-50/80 via-white to-teal-50/50 dark:from-indigo-950/40 dark:via-slate-900 dark:to-teal-950/20 space-y-3.5">
+        <div>
+          <div className="text-xs font-mono font-bold text-indigo-700 dark:text-indigo-400">
+            {currentMeta.code}
+          </div>
+          <div className="text-lg font-bold font-display text-slate-900 dark:text-slate-50 mt-0.5 leading-snug">
+            {currentMeta.subjectTitle}
+          </div>
+          <div className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
+            {currentMeta.topicTitle}
+          </div>
         </div>
-        <div className="text-lg font-bold font-display text-slate-900 dark:text-slate-50 mt-0.5 leading-snug">
-          {COURSE_META.subjectTitle}
-        </div>
-        <div className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
-          {COURSE_META.topicTitle}
+
+        {/* Clean Topik 1 / Topik 2 Switcher */}
+        <div
+          className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-200/75 dark:bg-slate-900 border border-slate-200 dark:border-slate-800"
+          role="tablist"
+          aria-label="Pilih Topik Pembelajaran"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!isTopik2}
+            onClick={() => switchTopic('topik1')}
+            className={`px-3 py-2 rounded-lg text-xs font-bold interactive-transition cursor-pointer text-center ${
+              !isTopik2
+                ? 'bg-indigo-600 text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            Topik 1
+            <span className="block text-[10px] font-normal opacity-85 truncate">
+              Motor 1 Fasa
+            </span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={isTopik2}
+            onClick={() => switchTopic('topik2')}
+            className={`px-3 py-2 rounded-lg text-xs font-bold interactive-transition cursor-pointer text-center ${
+              isTopik2
+                ? 'bg-teal-600 text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            Topik 2
+            <span className="block text-[10px] font-normal opacity-85 truncate">
+              Kawalan Motor
+            </span>
+          </button>
         </div>
       </div>
 
       {/* Module Navigation List */}
-      <nav className="flex-1 overflow-y-auto p-3 space-y-1.5" aria-label="Senarai Modul Pembelajaran">
-        {MODULES.map((mod) => {
+      <nav
+        className="flex-1 overflow-y-auto p-3 space-y-1.5"
+        aria-label="Senarai Modul Pembelajaran"
+      >
+        {currentModules.map((mod) => {
           const Icon = MODULE_ICONS[mod.id] || BookOpen;
-          const iconColor = MODULE_ICON_COLORS[mod.id] || 'text-indigo-600 dark:text-indigo-400';
-          const isActive = progress.activeModuleId === mod.id;
-          const isVisited = progress.visitedIds.includes(mod.id);
+          const iconColor =
+            MODULE_ICON_COLORS[mod.id] || 'text-indigo-600 dark:text-indigo-400';
+          const isActive = currentActiveId === mod.id;
+          const isVisited = currentVisitedIds.includes(mod.id);
 
           return (
             <button
@@ -234,7 +384,9 @@ export default function App() {
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-semibold truncate">
-                    <span className="font-mono text-xs mr-1.5 opacity-70">{mod.number}.</span>
+                    <span className="font-mono text-xs mr-1.5 opacity-70">
+                      {mod.number}.
+                    </span>
                     {mod.shortTitle}
                   </span>
                   {isVisited && (
@@ -286,17 +438,21 @@ export default function App() {
         </div>
 
         <div className="flex items-center justify-between text-xs sm:text-sm">
-          <span className="text-slate-600 dark:text-slate-400">Kemajuan</span>
+          <span className="text-slate-600 dark:text-slate-400">
+            Kemajuan {isTopik2 ? 'Topik 2' : 'Topik 1'}
+          </span>
           <span className="font-mono font-bold tabular-nums text-indigo-700 dark:text-indigo-400">
-            {progress.visitedIds.length}/{MODULES.length} ({completionPct}%)
+            {currentVisitedIds.length}/{currentModules.length} ({completionPct}%)
           </span>
         </div>
 
-        {progress.bestQuizScore !== null && (
+        {currentBestQuizScore !== null && (
           <div className="flex items-center justify-between text-xs sm:text-sm">
-            <span className="text-slate-600 dark:text-slate-400">Skor Kuiz Terbaik</span>
+            <span className="text-slate-600 dark:text-slate-400">
+              Skor Kuiz Terbaik
+            </span>
             <span className="font-mono font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
-              {progress.bestQuizScore}/15
+              {currentBestQuizScore}/{currentQuizTotal}
             </span>
           </div>
         )}
@@ -308,12 +464,12 @@ export default function App() {
             className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 hover:border-rose-300 dark:hover:border-rose-800 interactive-transition cursor-pointer whitespace-nowrap"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            Set Semula Kemajuan
+            Set Semula {isTopik2 ? 'Topik 2' : 'Topik 1'}
           </button>
         ) : (
           <div className="p-3 rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 space-y-2">
             <p className="text-xs text-rose-800 dark:text-rose-200 font-medium">
-              Padam semua rekod kemajuan & skor kuiz?
+              Padam rekod kemajuan & skor kuiz {isTopik2 ? 'Topik 2' : 'Topik 1'}?
             </p>
             <div className="flex gap-2">
               <button
@@ -354,12 +510,14 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => selectModule('pengenalan')}
+              onClick={() => selectModule(isTopik2 ? 't2-konsep' : 'pengenalan')}
               className="font-display font-bold text-base sm:text-lg tracking-tight text-slate-900 dark:text-slate-50 truncate cursor-pointer whitespace-nowrap"
             >
-              <span className="text-indigo-700 dark:text-indigo-400">{COURSE_META.code}</span>
+              <span className="text-indigo-700 dark:text-indigo-400">
+                {currentMeta.code}
+              </span>
               <span className="mx-2 text-slate-300 dark:text-slate-600">·</span>
-              <span>{COURSE_META.subjectTitle}</span>
+              <span>{currentMeta.subjectTitle}</span>
             </button>
           </div>
 
@@ -375,7 +533,33 @@ export default function App() {
             </span>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
+            {/* Quick Topic Toggle on small/medium screens too */}
+            <div className="hidden md:flex p-0.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+              <button
+                type="button"
+                onClick={() => switchTopic('topik1')}
+                className={`px-3 py-1 rounded-lg text-xs font-bold interactive-transition cursor-pointer whitespace-nowrap ${
+                  !isTopik2
+                    ? 'bg-indigo-600 text-white'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                Topik 1
+              </button>
+              <button
+                type="button"
+                onClick={() => switchTopic('topik2')}
+                className={`px-3 py-1 rounded-lg text-xs font-bold interactive-transition cursor-pointer whitespace-nowrap ${
+                  isTopik2
+                    ? 'bg-teal-600 text-white'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                Topik 2
+              </button>
+            </div>
+
             <span className="sm:hidden font-mono text-xs font-bold tabular-nums text-indigo-700 dark:text-indigo-400 whitespace-nowrap">
               {completionPct}%
             </span>
@@ -385,8 +569,14 @@ export default function App() {
               aria-label={isDark ? 'Tukar ke Mod Cerah' : 'Tukar ke Mod Gelap'}
               className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:border-indigo-400 interactive-transition cursor-pointer whitespace-nowrap shrink-0"
             >
-              {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-indigo-600" />}
-              <span className="hidden sm:inline">{isDark ? 'Mod Cerah' : 'Mod Gelap'}</span>
+              {isDark ? (
+                <Sun className="w-4 h-4 text-amber-400" />
+              ) : (
+                <Moon className="w-4 h-4 text-indigo-600" />
+              )}
+              <span className="hidden sm:inline">
+                {isDark ? 'Mod Cerah' : 'Mod Gelap'}
+              </span>
             </button>
           </div>
         </div>
@@ -407,7 +597,9 @@ export default function App() {
           />
           <aside className="relative z-50 w-84 max-w-[88vw] h-full bg-white dark:bg-[#0D1426] border-r border-slate-200 dark:border-slate-800 flex flex-col">
             <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-800">
-              <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">Navigasi Modul</span>
+              <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                Navigasi Topik & Modul
+              </span>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
@@ -430,34 +622,69 @@ export default function App() {
 
         <main className="flex-1 min-w-0 px-4 sm:px-8 lg:px-11 py-8 sm:py-10">
           <div className="max-w-5xl mx-auto">
-            {progress.activeModuleId === 'pengenalan' && (
-              <Module1Intro onNextModule={goToNextModule} />
+            {/* TOPIK 1 MODULES (100% Untouched) */}
+            {!isTopik2 && (
+              <>
+                {progress.activeModuleId === 'pengenalan' && (
+                  <Module1Intro onNextModule={goToNextModule} />
+                )}
+                {progress.activeModuleId === 'simulator' && (
+                  <Module2Simulator onNextModule={goToNextModule} />
+                )}
+                {progress.activeModuleId === 'jenis-kalkulator' && (
+                  <Module3CalculatorTypes onNextModule={goToNextModule} />
+                )}
+                {progress.activeModuleId === 'proses' && (
+                  <Module4ProcessSim onNextModule={goToNextModule} />
+                )}
+                {progress.activeModuleId === 'plat-nama' && (
+                  <Module5Nameplate onNextModule={goToNextModule} />
+                )}
+                {progress.activeModuleId === 'aplikasi' && (
+                  <Module6Applications onNextModule={goToNextModule} />
+                )}
+                {progress.activeModuleId === 'peta-minda' && (
+                  <Module8MindMap onNavigateModule={selectModule} />
+                )}
+                {progress.activeModuleId === 'kuiz' && (
+                  <Module7Quiz onQuizComplete={(score) => handleQuizComplete(score)} />
+                )}
+              </>
             )}
-            {progress.activeModuleId === 'simulator' && (
-              <Module2Simulator onNextModule={goToNextModule} />
-            )}
-            {progress.activeModuleId === 'jenis-kalkulator' && (
-              <Module3CalculatorTypes onNextModule={goToNextModule} />
-            )}
-            {progress.activeModuleId === 'proses' && (
-              <Module4ProcessSim onNextModule={goToNextModule} />
-            )}
-            {progress.activeModuleId === 'plat-nama' && (
-              <Module5Nameplate onNextModule={goToNextModule} />
-            )}
-            {progress.activeModuleId === 'aplikasi' && (
-              <Module6Applications onNextModule={goToNextModule} />
-            )}
-            {progress.activeModuleId === 'peta-minda' && (
-              <Module8MindMap onNavigateModule={selectModule} />
-            )}
-            {progress.activeModuleId === 'kuiz' && (
-              <Module7Quiz onQuizComplete={(score) => handleQuizComplete(score)} />
+
+            {/* TOPIK 2 MODULES */}
+            {isTopik2 && (
+              <>
+                {progress.t2ActiveModuleId === 't2-konsep' && (
+                  <T2Module1Concepts onNextModule={goToNextModule} />
+                )}
+                {progress.t2ActiveModuleId === 't2-jenis-sim' && (
+                  <T2Module2ControlSim onNextModule={goToNextModule} />
+                )}
+                {progress.t2ActiveModuleId === 't2-komponen' && (
+                  <T2Module3Components onNextModule={goToNextModule} />
+                )}
+                {progress.t2ActiveModuleId === 't2-pemula' && (
+                  <T2Module4Starters onNextModule={goToNextModule} />
+                )}
+                {progress.t2ActiveModuleId === 't2-peta-minda' && (
+                  <T2Module5MindMap onNavigateModule={selectModule} />
+                )}
+                {progress.t2ActiveModuleId === 't2-kuiz' && (
+                  <T2Module6Quiz onQuizComplete={(score) => handleQuizComplete(score)} />
+                )}
+              </>
             )}
 
             <footer className="mt-14 pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-500 dark:text-slate-400">
-              <span>{COURSE_META.code} · {COURSE_META.topicTitle}</span>
-              <span>Nota Pembelajaran Interaktif Motor Elektrik Satu Fasa</span>
+              <span>
+                {currentMeta.code} · {currentMeta.topicTitle}
+              </span>
+              <span>
+                {isTopik2
+                  ? 'Nota Pembelajaran Interaktif Pemasangan & Kawalan Motor'
+                  : 'Nota Pembelajaran Interaktif Motor Elektrik Satu Fasa'}
+              </span>
             </footer>
           </div>
         </main>
@@ -465,3 +692,4 @@ export default function App() {
     </div>
   );
 }
+
