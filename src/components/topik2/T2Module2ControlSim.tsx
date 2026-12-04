@@ -3,24 +3,27 @@ import {
   Power,
   AlertTriangle,
   RotateCcw,
-  ArrowRight,
   CheckCircle2,
   XCircle,
   Droplets,
   Zap,
+  Box,
+  Layers,
 } from 'lucide-react';
 import { T2_CONTROL_TYPES } from '../../data/topik2Data';
 import { PdfFigure } from '../PdfFigure';
+import { ControlPanel3D } from '../CircuitLab3D';
 
 interface T2Module2Props {
-  onNextModule: () => void;
+  page?: 1 | 2;
 }
 
 type SimTab = 'dol' | 'float';
 
-export const T2Module2ControlSim: React.FC<T2Module2Props> = ({ onNextModule }) => {
+export const T2Module2ControlSim: React.FC<T2Module2Props> = ({ page = 1 }) => {
   const [selectedTypeId, setSelectedTypeId] = useState<string>(T2_CONTROL_TYPES[1].id);
   const [simTab, setSimTab] = useState<SimTab>('dol');
+  const [viewMode, setViewMode] = useState<'2d' | '3d'>('2d');
 
   // DOL Semi-Auto Simulator State
   const [isolatorOn, setIsolatorOn] = useState<boolean>(true);
@@ -93,131 +96,175 @@ export const T2Module2ControlSim: React.FC<T2Module2Props> = ({ onNextModule }) 
     setLatched(false);
   };
 
-  return (
-    <div className="space-y-10">
-      {/* Header */}
-      <section className="space-y-2.5">
-        <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-          <span className="font-mono font-semibold text-teal-600 dark:text-teal-400">Modul 02</span>
-          <span aria-hidden="true">·</span>
-          <span>Objektif 2.2</span>
-          <span aria-hidden="true">·</span>
-          <span>Rujukan Halaman 15 – 18 & 30</span>
-        </div>
-        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
-          Jenis-jenis Kawalan Motor & Simulator Interaktif
-        </h1>
-        <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-3xl leading-relaxed">
-          Bandingkan kawalan Manual, Separa Automatik dan Automatik bersama rajah asal daripada nota PDF, kemudian uji sendiri tindakan gegelung penyentuh, perlindungan tanpa voltan dan suis apung pada simulator.
-        </p>
-      </section>
+  // PAGE 1: 3 Control Types Comparison (Manual, Separa Auto, Auto)
+  if (page === 1) {
+    return (
+      <div className="h-full flex flex-col gap-3.5">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+              <span className="font-mono font-semibold text-teal-600 dark:text-teal-400">
+                Topik 2 · Modul 02
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>Objektif 2.2 · Rujukan Halaman 15 – 18</span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+              3 Jenis Kawalan Motor (Manual, Separa Automatik &amp; Automatik)
+            </h1>
+          </div>
 
-      {/* 3 Control Types Interactive Comparison */}
-      <section className="space-y-4">
-        <div className="flex flex-wrap gap-2 p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-          {T2_CONTROL_TYPES.map((ct) => (
-            <button
-              key={ct.id}
-              type="button"
-              onClick={() => setSelectedTypeId(ct.id)}
-              className={`px-4 py-2.5 rounded-xl text-sm sm:text-base font-semibold interactive-transition cursor-pointer whitespace-nowrap ${
-                ct.id === activeType.id
-                  ? 'bg-white dark:bg-slate-800 text-teal-700 dark:text-teal-300 shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-              }`}
-            >
-              {ct.number}. {ct.title}
-            </button>
-          ))}
+          <div className="flex flex-wrap gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+            {T2_CONTROL_TYPES.map((ct) => (
+              <button
+                key={ct.id}
+                type="button"
+                onClick={() => setSelectedTypeId(ct.id)}
+                className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold interactive-transition cursor-pointer whitespace-nowrap ${
+                  ct.id === activeType.id
+                    ? 'bg-white dark:bg-slate-800 text-teal-700 dark:text-teal-300 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                }`}
+              >
+                {ct.number}. {ct.title}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-          <div className="xl:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
-              <div>
-                <div className="text-xs sm:text-sm font-mono font-bold text-teal-700 dark:text-teal-400">
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch flex-1 min-h-0">
+          <div className="xl:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col justify-between gap-3">
+            <div className="space-y-3">
+              <div className="pb-2.5 border-b border-slate-200 dark:border-slate-800">
+                <div className="text-xs font-mono font-bold text-teal-700 dark:text-teal-400">
                   {activeType.pageRef} · {activeType.humanRole}
                 </div>
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-50 mt-0.5">
+                <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-50 mt-0.5">
                   {activeType.title}
                 </h2>
               </div>
-            </div>
 
-            <p className="text-base sm:text-lg text-slate-700 dark:text-slate-200 leading-relaxed">
-              {activeType.summary}
-            </p>
+              <p className="text-sm sm:text-base text-slate-700 dark:text-slate-200 leading-relaxed font-medium">
+                {activeType.summary}
+              </p>
+
+              <div className="space-y-1.5">
+                {activeType.points.map((pt, i) => (
+                  <div
+                    key={i}
+                    className="flex items-start gap-2 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-snug"
+                  >
+                    <CheckCircle2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
+                    <span>{pt}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
 
             <div className="space-y-2.5">
-              {activeType.points.map((pt, i) => (
-                <div key={i} className="flex items-start gap-2.5 text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed">
-                  <CheckCircle2 className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
-                  <span>{pt}</span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2.5 border-t border-slate-200 dark:border-slate-800">
+                <div className="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 space-y-1">
+                  <div className="text-xs font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    Kelebihan
+                  </div>
+                  <ul className="space-y-0.5 text-xs text-emerald-950 dark:text-emerald-100">
+                    {activeType.advantages.map((adv, i) => (
+                      <li key={i}>• {adv}</li>
+                    ))}
+                  </ul>
                 </div>
-              ))}
-            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-slate-200 dark:border-slate-800">
-              <div className="p-4 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 space-y-1.5">
-                <div className="text-sm font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4" />
-                  Kelebihan
+                <div className="p-3 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 space-y-1">
+                  <div className="text-xs font-bold text-rose-800 dark:text-rose-300 flex items-center gap-1.5">
+                    <XCircle className="w-3.5 h-3.5" />
+                    Kelemahan / Had
+                  </div>
+                  <ul className="space-y-0.5 text-xs text-rose-950 dark:text-rose-100">
+                    {activeType.limitations.map((lim, i) => (
+                      <li key={i}>• {lim}</li>
+                    ))}
+                  </ul>
                 </div>
-                <ul className="space-y-1 text-sm text-emerald-950 dark:text-emerald-100">
-                  {activeType.advantages.map((adv, i) => (
-                    <li key={i}>• {adv}</li>
-                  ))}
-                </ul>
               </div>
 
-              <div className="p-4 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 space-y-1.5">
-                <div className="text-sm font-bold text-rose-800 dark:text-rose-300 flex items-center gap-1.5">
-                  <XCircle className="w-4 h-4" />
-                  Kelemahan / Had
-                </div>
-                <ul className="space-y-1 text-sm text-rose-950 dark:text-rose-100">
-                  {activeType.limitations.map((lim, i) => (
-                    <li key={i}>• {lim}</li>
-                  ))}
-                </ul>
+              <div className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                <strong className="text-slate-900 dark:text-slate-100">
+                  Contoh Penggunaan:{' '}
+                </strong>
+                {activeType.examples.join(' · ')}
               </div>
-            </div>
-
-            <div className="pt-2 text-sm text-slate-600 dark:text-slate-300">
-              <strong className="text-slate-900 dark:text-slate-100">Contoh Penggunaan: </strong>
-              {activeType.examples.join(' · ')}
             </div>
           </div>
 
-          <div className="xl:col-span-5">
+          <div className="xl:col-span-5 flex flex-col justify-center">
             <PdfFigure
               src={activeType.diagramUrl}
               alt={activeType.diagramCaption}
               caption={activeType.diagramCaption}
               pageRef={activeType.pageRef}
-              aspectClass="max-h-96"
+              aspectClass="max-h-[420px]"
             />
           </div>
         </div>
-      </section>
+      </div>
+    );
+  }
 
-      {/* Interactive Control Circuit Simulator */}
-      <section className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-              Simulator Litar Kawalan Motor Masa Nyata
-            </h2>
-            <p className="text-base text-slate-600 dark:text-slate-400 mt-1">
-              Uji sendiri perbezaan antara Kawalan Separa Automatik (DOL + Tanpa Voltan + TOR) dan Kawalan Automatik (Suis Apung).
-            </p>
+  // PAGE 2: Interactive Control Circuit Simulator (DOL & Float Switch)
+  return (
+    <div className="h-full flex flex-col gap-3.5">
+      <div className="flex flex-wrap items-end justify-between gap-2 shrink-0">
+        <div>
+          <div className="flex items-center gap-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+            <span className="font-mono font-semibold text-teal-600 dark:text-teal-400">
+              Topik 2 · Modul 02
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>Simulator Masa Nyata (Hal. 17, 18 &amp; 30)</span>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100">
+            Simulator Litar Kawalan Motor Masa Nyata
+          </h1>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            className="inline-flex rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 p-0.5"
+            role="group"
+            aria-label="Pilih paparan 2D atau 3D"
+          >
+            <button
+              type="button"
+              onClick={() => setViewMode('2d')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold interactive-transition cursor-pointer whitespace-nowrap ${
+                viewMode === '2d'
+                  ? 'bg-indigo-600 text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>Rajah 2D</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('3d')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold interactive-transition cursor-pointer whitespace-nowrap ${
+                viewMode === '3d'
+                  ? 'bg-indigo-600 text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Box className="w-3.5 h-3.5" />
+              <span>Model 3D</span>
+            </button>
           </div>
 
           <div className="flex p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
             <button
               type="button"
               onClick={() => setSimTab('dol')}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold interactive-transition cursor-pointer whitespace-nowrap ${
+              className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold interactive-transition cursor-pointer whitespace-nowrap ${
                 simTab === 'dol'
                   ? 'bg-white dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400'
@@ -228,7 +275,7 @@ export const T2Module2ControlSim: React.FC<T2Module2Props> = ({ onNextModule }) 
             <button
               type="button"
               onClick={() => setSimTab('float')}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold interactive-transition cursor-pointer whitespace-nowrap ${
+              className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold interactive-transition cursor-pointer whitespace-nowrap ${
                 simTab === 'float'
                   ? 'bg-white dark:bg-slate-800 text-teal-700 dark:text-teal-300 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400'
@@ -238,9 +285,11 @@ export const T2Module2ControlSim: React.FC<T2Module2Props> = ({ onNextModule }) 
             </button>
           </div>
         </div>
+      </div>
 
+      <section className="flex-1 min-h-0 flex flex-col">
         {simTab === 'dol' ? (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch flex-1 min-h-0">
             {/* Left DOL Stage */}
             <div className="lg:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 flex flex-col justify-between space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800 text-sm">
@@ -260,6 +309,16 @@ export const T2Module2ControlSim: React.FC<T2Module2Props> = ({ onNextModule }) 
                 </span>
               </div>
 
+              {viewMode === '3d' ? (
+                <ControlPanel3D
+                  mode="dol"
+                  powerOn={isolatorOn && supplyOk}
+                  coilActive={dolMotorRunning}
+                  motorRunning={dolMotorRunning}
+                  torTripped={torTripped}
+                  onFallback2D={() => setViewMode('2d')}
+                />
+              ) : (
               <svg
                 viewBox="0 0 540 285"
                 className="w-full h-auto"
@@ -361,6 +420,7 @@ export const T2Module2ControlSim: React.FC<T2Module2Props> = ({ onNextModule }) 
                   </text>
                 </g>
               </svg>
+              )}
 
               <div className="p-4 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-900 text-sm sm:text-base text-slate-800 dark:text-slate-200 leading-relaxed">
                 {torTripped ? (
@@ -488,6 +548,17 @@ export const T2Module2ControlSim: React.FC<T2Module2Props> = ({ onNextModule }) 
                 </span>
               </div>
 
+              {viewMode === '3d' ? (
+                <ControlPanel3D
+                  mode="float"
+                  powerOn={autoPowerOn}
+                  coilActive={floatPumpRunning}
+                  motorRunning={floatPumpRunning}
+                  waterPct={upperTankPct}
+                  lowerTankHasWater={lowerTankHasWater}
+                  onFallback2D={() => setViewMode('2d')}
+                />
+              ) : (
               <svg viewBox="0 0 540 260" className="w-full h-auto" role="img" aria-label="Simulator kawalan automatik suis apung tangki air">
                 {/* Upper Tank */}
                 <rect x="46" y="34" width="146" height="172" rx="12" className="fill-slate-100 dark:fill-slate-950 stroke-slate-500" strokeWidth="3" />
@@ -548,6 +619,7 @@ export const T2Module2ControlSim: React.FC<T2Module2Props> = ({ onNextModule }) 
                   </text>
                 </g>
               </svg>
+              )}
 
               <div className="p-4 rounded-xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-900 text-sm sm:text-base text-slate-800 dark:text-slate-200 leading-relaxed">
                 {!autoPowerOn ? (
@@ -624,17 +696,6 @@ export const T2Module2ControlSim: React.FC<T2Module2Props> = ({ onNextModule }) 
           </div>
         )}
       </section>
-
-      <div className="flex justify-end pt-4 border-t border-slate-200 dark:border-slate-800">
-        <button
-          type="button"
-          onClick={onNextModule}
-          className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-base font-semibold interactive-transition cursor-pointer whitespace-nowrap"
-        >
-          Seterusnya: 10 Komponen & Simbol Kawalan
-          <ArrowRight className="w-5 h-5" />
-        </button>
-      </div>
     </div>
   );
 };

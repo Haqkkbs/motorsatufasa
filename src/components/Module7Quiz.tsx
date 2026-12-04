@@ -6,8 +6,10 @@ import {
   Award,
   ArrowRight,
   Shuffle,
+  ListChecks,
 } from 'lucide-react';
 import { QUIZ_QUESTIONS, SEE20132_MATCHING_SETS } from '../data/motorData';
+import { SlideModal } from './SlideModal';
 
 interface Module7QuizProps {
   onQuizComplete: (score: number, total: number) => void;
@@ -35,6 +37,7 @@ export const Module7Quiz: React.FC<Module7QuizProps> = ({
   const [currentIndex, setCurrentIndex] = useState<number>(0);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [showSummary, setShowSummary] = useState<boolean>(false);
+  const [reviewPopupOpen, setReviewPopupOpen] = useState<boolean>(false);
 
   // Matching quiz state
   const [selectedSetIdx, setSelectedSetIdx] = useState<number>(0);
@@ -129,51 +132,50 @@ export const Module7Quiz: React.FC<Module7QuizProps> = ({
           : { label: 'Perlu Ulang Kaji', desc: 'Sila terokai semula nota modul sebelum mencuba kuiz sekali lagi.' };
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <section className="space-y-2">
-        <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-          <span className="font-mono font-semibold text-indigo-600 dark:text-indigo-400">Modul 08</span>
-          <span aria-hidden="true">·</span>
-          <span>Objektif 1.1 – 1.6</span>
-          <span aria-hidden="true">·</span>
-          <span>Aneka Pilihan (MCQ) & Kuiz Padanan</span>
+    <div className="h-full flex flex-col gap-3.5">
+      {/* Compact Header + Quiz Mode Tabs on One Row */}
+      <div className="flex flex-wrap items-end justify-between gap-2 shrink-0">
+        <div>
+          <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+            <span className="font-mono font-semibold text-indigo-600 dark:text-indigo-400">Modul 08</span>
+            <span aria-hidden="true">·</span>
+            <span>Objektif 1.1 – 1.6</span>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+            Kuiz Formatif &amp; Semakan Kefahaman
+          </h1>
         </div>
-        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
-          Kuiz Formatif & Semakan Kefahaman
-        </h1>
-      </section>
 
-      {/* Quiz Mode Tabs */}
-      <div className="flex flex-wrap gap-2 p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-        <button
-          type="button"
-          onClick={() => setActiveTab('mcq')}
-          className={`px-5 py-2.5 rounded-xl text-sm sm:text-base font-semibold interactive-transition cursor-pointer whitespace-nowrap ${
-            activeTab === 'mcq'
-              ? 'bg-white dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 shadow-sm'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-          }`}
-        >
-          1. Aneka Pilihan ({activeMcqs.length} Soalan)
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('matching')}
-          className={`px-5 py-2.5 rounded-xl text-sm sm:text-base font-semibold interactive-transition cursor-pointer whitespace-nowrap ${
-            activeTab === 'matching'
-              ? 'bg-white dark:bg-slate-800 text-teal-700 dark:text-teal-300 shadow-sm'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-          }`}
-        >
-          2. Kuiz Padanan ({activeMatchingSets.length} Set)
-        </button>
+        <div className="flex flex-wrap gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <button
+            type="button"
+            onClick={() => setActiveTab('mcq')}
+            className={`px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold interactive-transition cursor-pointer whitespace-nowrap ${
+              activeTab === 'mcq'
+                ? 'bg-white dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+            }`}
+          >
+            1. Aneka Pilihan ({activeMcqs.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('matching')}
+            className={`px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold interactive-transition cursor-pointer whitespace-nowrap ${
+              activeTab === 'matching'
+                ? 'bg-white dark:bg-slate-800 text-teal-700 dark:text-teal-300 shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+            }`}
+          >
+            2. Kuiz Padanan ({activeMatchingSets.length} Set)
+          </button>
+        </div>
       </div>
 
       {/* TAB 1: MULTIPLE CHOICE QUIZ */}
       {activeTab === 'mcq' && (
         showSummary ? (
-          <div className="space-y-8">
+          <div className="flex-1 flex flex-col justify-center">
             <section className="rounded-2xl border border-indigo-200 dark:border-indigo-900 bg-white dark:bg-slate-900 p-6 sm:p-8 space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="space-y-2">
@@ -202,6 +204,14 @@ export const Module7Quiz: React.FC<Module7QuizProps> = ({
               <div className="flex flex-wrap gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
                 <button
                   type="button"
+                  onClick={() => setReviewPopupOpen(true)}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm sm:text-base font-semibold interactive-transition cursor-pointer whitespace-nowrap"
+                >
+                  <ListChecks className="w-4 h-4" />
+                  Semak Semua Jawapan (Popup)
+                </button>
+                <button
+                  type="button"
                   onClick={handleRetryMcq}
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm sm:text-base font-semibold interactive-transition cursor-pointer whitespace-nowrap"
                 >
@@ -219,10 +229,13 @@ export const Module7Quiz: React.FC<Module7QuizProps> = ({
               </div>
             </section>
 
-            <section className="space-y-4">
-              <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-                Semakan Jawapan & Penerangan Nota
-              </h3>
+            <SlideModal
+              open={reviewPopupOpen}
+              onClose={() => setReviewPopupOpen(false)}
+              title="Semakan Jawapan & Penerangan Nota"
+              subtitle={`Skor anda: ${score}/${totalQuestions} (${pct}%)`}
+              maxWidthClass="max-w-4xl"
+            >
               <div className="space-y-3">
                 {activeMcqs.map((q, idx) => {
                   const userAns = answers[q.id];
@@ -230,15 +243,15 @@ export const Module7Quiz: React.FC<Module7QuizProps> = ({
                   return (
                     <div
                       key={q.id}
-                      className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-2"
+                      className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900 p-4 space-y-1.5"
                     >
                       <div className="flex items-start justify-between gap-3">
-                        <div className="text-base font-bold text-slate-900 dark:text-slate-100">
+                        <div className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
                           <span className="font-mono text-slate-400 mr-2">{idx + 1}.</span>
                           {q.question}
                         </div>
                         <span
-                          className={`inline-flex items-center gap-1.5 text-sm font-semibold shrink-0 ${
+                          className={`inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold shrink-0 ${
                             right
                               ? 'text-emerald-700 dark:text-emerald-400'
                               : 'text-rose-700 dark:text-rose-400'
@@ -250,21 +263,21 @@ export const Module7Quiz: React.FC<Module7QuizProps> = ({
                       </div>
 
                       {!right && userAns !== undefined && (
-                        <div className="text-sm text-rose-700 dark:text-rose-400">
+                        <div className="text-xs sm:text-sm text-rose-700 dark:text-rose-400">
                           Jawapan anda: {q.options[userAns]}
                         </div>
                       )}
-                      <div className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+                      <div className="text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-400">
                         Jawapan tepat: {q.options[q.correctIndex]}
                       </div>
-                      <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed pt-1">
+                      <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                         {q.explanation}
                       </p>
                     </div>
                   );
                 })}
               </div>
-            </section>
+            </SlideModal>
           </div>
         ) : (
           <div className="space-y-6">

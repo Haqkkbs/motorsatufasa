@@ -6,8 +6,10 @@ import {
   Award,
   ArrowRight,
   Shuffle,
+  ListChecks,
 } from 'lucide-react';
 import { T2_MATCHING_SETS, T2_QUIZ_QUESTIONS } from '../../data/topik2Data';
+import { SlideModal } from '../SlideModal';
 
 interface T2Module6QuizProps {
   onQuizComplete: (score: number, total: number) => void;
@@ -35,6 +37,7 @@ export const T2Module6Quiz: React.FC<T2Module6QuizProps> = ({
   const [currentIndex, setCurrentIndex] = useState<number>(0);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [showSummary, setShowSummary] = useState<boolean>(false);
+  const [reviewPopupOpen, setReviewPopupOpen] = useState<boolean>(false);
 
   // Matching quiz state
   const [selectedSetIdx, setSelectedSetIdx] = useState<number>(0);
@@ -103,6 +106,7 @@ export const T2Module6Quiz: React.FC<T2Module6QuizProps> = ({
     setAnswers({});
     setCurrentIndex(0);
     setShowSummary(false);
+    setReviewPopupOpen(false);
   };
 
   const resetMatching = (newSetIdx = selectedSetIdx) => {
@@ -138,7 +142,7 @@ export const T2Module6Quiz: React.FC<T2Module6QuizProps> = ({
       : pct >= 70
         ? {
             label: 'Baik',
-            desc: 'Kefahaman yang kukuh. Semak semula beberapa soalan yang kurang tepat di bawah.',
+            desc: 'Kefahaman yang kukuh. Buka popup semakan untuk lihat soalan yang kurang tepat.',
           }
         : pct >= 50
           ? {
@@ -151,53 +155,52 @@ export const T2Module6Quiz: React.FC<T2Module6QuizProps> = ({
             };
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <section className="space-y-2">
-        <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-          <span className="font-mono font-semibold text-indigo-600 dark:text-indigo-400">
-            Topik 2 · Modul 06
-          </span>
-          <span aria-hidden="true">·</span>
-          <span>Objektif 2.1 – 2.5</span>
-          <span aria-hidden="true">·</span>
-          <span>Aneka Pilihan (MCQ) & Kuiz Padanan</span>
+    <div className="h-full flex flex-col gap-3">
+      {/* Compact Header + Quiz Mode Tabs on Same Row */}
+      <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div>
+          <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+            <span className="font-mono font-semibold text-indigo-600 dark:text-indigo-400">
+              Topik 2 · Modul 06
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>Objektif 2.1 – 2.5</span>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+            Kuiz Formatif Topik 2
+          </h1>
         </div>
-        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
-          Kuiz Formatif Topik 2
-        </h1>
-      </section>
 
-      {/* Quiz Mode Tabs */}
-      <div className="flex flex-wrap gap-2 p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-        <button
-          type="button"
-          onClick={() => setActiveTab('mcq')}
-          className={`px-5 py-2.5 rounded-xl text-sm sm:text-base font-semibold interactive-transition cursor-pointer whitespace-nowrap ${
-            activeTab === 'mcq'
-              ? 'bg-white dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 shadow-sm'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-          }`}
-        >
-          1. Aneka Pilihan ({activeMcqs.length} Soalan)
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('matching')}
-          className={`px-5 py-2.5 rounded-xl text-sm sm:text-base font-semibold interactive-transition cursor-pointer whitespace-nowrap ${
-            activeTab === 'matching'
-              ? 'bg-white dark:bg-slate-800 text-teal-700 dark:text-teal-300 shadow-sm'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-          }`}
-        >
-          2. Kuiz Padanan ({activeMatchingSets.length} Set)
-        </button>
+        <div className="flex flex-wrap gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <button
+            type="button"
+            onClick={() => setActiveTab('mcq')}
+            className={`px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold interactive-transition cursor-pointer whitespace-nowrap ${
+              activeTab === 'mcq'
+                ? 'bg-white dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+            }`}
+          >
+            1. Aneka Pilihan ({activeMcqs.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('matching')}
+            className={`px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold interactive-transition cursor-pointer whitespace-nowrap ${
+              activeTab === 'matching'
+                ? 'bg-white dark:bg-slate-800 text-teal-700 dark:text-teal-300 shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+            }`}
+          >
+            2. Kuiz Padanan ({activeMatchingSets.length} Set)
+          </button>
+        </div>
       </div>
 
       {/* TAB 1: MULTIPLE CHOICE QUIZ */}
       {activeTab === 'mcq' &&
         (showSummary ? (
-          <div className="space-y-8">
+          <div className="flex-1 flex flex-col justify-center">
             <section className="rounded-2xl border border-indigo-200 dark:border-indigo-900 bg-white dark:bg-slate-900 p-6 sm:p-8 space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="space-y-2">
@@ -226,6 +229,14 @@ export const T2Module6Quiz: React.FC<T2Module6QuizProps> = ({
               <div className="flex flex-wrap gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
                 <button
                   type="button"
+                  onClick={() => setReviewPopupOpen(true)}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm sm:text-base font-semibold interactive-transition cursor-pointer whitespace-nowrap"
+                >
+                  <ListChecks className="w-4 h-4" />
+                  Semak Semua Jawapan (Popup)
+                </button>
+                <button
+                  type="button"
                   onClick={handleRetryMcq}
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm sm:text-base font-semibold interactive-transition cursor-pointer whitespace-nowrap"
                 >
@@ -243,10 +254,13 @@ export const T2Module6Quiz: React.FC<T2Module6QuizProps> = ({
               </div>
             </section>
 
-            <section className="space-y-4">
-              <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-                Semakan Jawapan & Penerangan Nota
-              </h3>
+            <SlideModal
+              open={reviewPopupOpen}
+              onClose={() => setReviewPopupOpen(false)}
+              title="Semakan Jawapan & Penerangan Nota Topik 2"
+              subtitle={`Skor anda: ${score}/${totalQuestions} (${pct}%)`}
+              maxWidthClass="max-w-4xl"
+            >
               <div className="space-y-3">
                 {activeMcqs.map((q, idx) => {
                   const userAns = answers[q.id];
@@ -254,17 +268,17 @@ export const T2Module6Quiz: React.FC<T2Module6QuizProps> = ({
                   return (
                     <div
                       key={q.id}
-                      className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-2"
+                      className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900 p-4 space-y-1.5"
                     >
                       <div className="flex items-start justify-between gap-3">
-                        <div className="text-base font-bold text-slate-900 dark:text-slate-100">
+                        <div className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
                           <span className="font-mono text-slate-400 mr-2">
                             {idx + 1}.
                           </span>
                           {q.question}
                         </div>
                         <span
-                          className={`inline-flex items-center gap-1.5 text-sm font-semibold shrink-0 ${
+                          className={`inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold shrink-0 ${
                             right
                               ? 'text-emerald-700 dark:text-emerald-400'
                               : 'text-rose-700 dark:text-rose-400'
@@ -280,27 +294,27 @@ export const T2Module6Quiz: React.FC<T2Module6QuizProps> = ({
                       </div>
 
                       {!right && userAns !== undefined && (
-                        <div className="text-sm text-rose-700 dark:text-rose-400">
+                        <div className="text-xs sm:text-sm text-rose-700 dark:text-rose-400">
                           Jawapan anda: {q.options[userAns]}
                         </div>
                       )}
-                      <div className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+                      <div className="text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-400">
                         Jawapan tepat: {q.options[q.correctIndex]}
                       </div>
-                      <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed pt-1">
+                      <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed pt-0.5">
                         {q.explanation}
                       </p>
                     </div>
                   );
                 })}
               </div>
-            </section>
+            </SlideModal>
           </div>
         ) : (
-          <div className="space-y-6">
+          <div className="flex-1 min-h-0 flex flex-col gap-3">
             {/* Score + Question Navigator */}
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
+              <div className="flex flex-wrap gap-1.5">
                 {activeMcqs.map((q, idx) => {
                   const ans = answers[q.id];
                   const answered = ans !== undefined;
@@ -311,7 +325,7 @@ export const T2Module6Quiz: React.FC<T2Module6QuizProps> = ({
                       key={q.id}
                       type="button"
                       onClick={() => setCurrentIndex(idx)}
-                      className={`w-10 h-10 rounded-xl font-mono text-sm font-semibold tabular-nums interactive-transition cursor-pointer border ${
+                      className={`w-8 h-8 rounded-lg font-mono text-xs font-semibold tabular-nums interactive-transition cursor-pointer border ${
                         active
                           ? 'bg-indigo-600 text-white border-indigo-600'
                           : answered
@@ -327,7 +341,7 @@ export const T2Module6Quiz: React.FC<T2Module6QuizProps> = ({
                 })}
               </div>
 
-              <div className="flex items-center gap-3 text-sm font-mono tabular-nums text-slate-600 dark:text-slate-300">
+              <div className="flex items-center gap-3 text-xs sm:text-sm font-mono tabular-nums text-slate-600 dark:text-slate-300">
                 <span>
                   Dijawab: {answeredCount}/{totalQuestions}
                 </span>
@@ -339,111 +353,111 @@ export const T2Module6Quiz: React.FC<T2Module6QuizProps> = ({
             </div>
 
             {/* Active MCQ Card */}
-            <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 space-y-6">
-              <div className="flex items-center justify-between text-sm text-slate-500 dark:text-slate-400">
-                <span className="font-semibold text-teal-700 dark:text-teal-400">
-                  {currentQ.topicTag}
-                </span>
-                <span className="font-mono tabular-nums">
-                  Soalan {currentIndex + 1} daripada {totalQuestions}
-                </span>
-              </div>
-
-              <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-50 leading-snug">
-                {currentQ.question}
-              </h2>
-
-              <div className="space-y-3">
-                {currentQ.options.map((opt, idx) => {
-                  const letter = String.fromCharCode(65 + idx);
-                  const isPicked = selectedOption === idx;
-                  const isRightOption = idx === currentQ.correctIndex;
-
-                  let styleClass =
-                    'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-100 hover:border-indigo-400 hover:bg-indigo-50/40 dark:hover:bg-indigo-950/30';
-
-                  if (isAnswered) {
-                    if (isRightOption) {
-                      styleClass =
-                        'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-950 dark:text-emerald-100';
-                    } else if (isPicked) {
-                      styleClass =
-                        'bg-rose-50 dark:bg-rose-950/50 border-rose-500 text-rose-950 dark:text-rose-100';
-                    } else {
-                      styleClass =
-                        'bg-slate-50/50 dark:bg-slate-950/40 border-slate-200 dark:border-slate-800 text-slate-400 dark:text-slate-500';
-                    }
-                  }
-
-                  return (
-                    <button
-                      key={idx}
-                      type="button"
-                      disabled={isAnswered}
-                      onClick={() => handleSelectOption(idx)}
-                      className={`w-full text-left p-4 sm:p-5 rounded-xl border text-base interactive-transition flex items-start gap-3.5 ${
-                        isAnswered ? 'cursor-default' : 'cursor-pointer'
-                      } ${styleClass}`}
-                    >
-                      <span className="font-mono font-bold text-sm pt-0.5 shrink-0">
-                        {letter}.
-                      </span>
-                      <span className="flex-1 leading-relaxed">{opt}</span>
-                      {isAnswered && isRightOption && (
-                        <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                      )}
-                      {isAnswered && isPicked && !isRightOption && (
-                        <XCircle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {isAnswered && (
-                <div
-                  className={`p-5 rounded-xl border text-base leading-relaxed space-y-1.5 ${
-                    isCorrect
-                      ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-100'
-                      : 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-900 dark:text-rose-100'
-                  }`}
-                >
-                  <div className="font-bold flex items-center gap-2">
-                    {isCorrect ? (
-                      <>
-                        <CheckCircle2 className="w-5 h-5" />
-                        Jawapan Tepat!
-                      </>
-                    ) : (
-                      <>
-                        <XCircle className="w-5 h-5" />
-                        Kurang Tepat — Jawapan Sebenar ialah{' '}
-                        {String.fromCharCode(65 + currentQ.correctIndex)}
-                      </>
-                    )}
-                  </div>
-                  <p className="text-sm sm:text-base opacity-95">
-                    {currentQ.explanation}
-                  </p>
+            <section className="flex-1 min-h-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 flex flex-col justify-between gap-4 overflow-y-auto">
+              <div className="space-y-3.5">
+                <div className="flex items-center justify-between text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                  <span className="font-semibold text-teal-700 dark:text-teal-400">
+                    {currentQ.topicTag}
+                  </span>
+                  <span className="font-mono tabular-nums">
+                    Soalan {currentIndex + 1} daripada {totalQuestions}
+                  </span>
                 </div>
-              )}
 
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
+                <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-50 leading-snug">
+                  {currentQ.question}
+                </h2>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {currentQ.options.map((opt, idx) => {
+                    const letter = String.fromCharCode(65 + idx);
+                    const isPicked = selectedOption === idx;
+                    const isRightOption = idx === currentQ.correctIndex;
+
+                    let styleClass =
+                      'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-100 hover:border-indigo-400 hover:bg-indigo-50/40 dark:hover:bg-indigo-950/30';
+
+                    if (isAnswered) {
+                      if (isRightOption) {
+                        styleClass =
+                          'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-950 dark:text-emerald-100';
+                      } else if (isPicked) {
+                        styleClass =
+                          'bg-rose-50 dark:bg-rose-950/50 border-rose-500 text-rose-950 dark:text-rose-100';
+                      } else {
+                        styleClass =
+                          'bg-slate-50/50 dark:bg-slate-950/40 border-slate-200 dark:border-slate-800 text-slate-400 dark:text-slate-500';
+                      }
+                    }
+
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        disabled={isAnswered}
+                        onClick={() => handleSelectOption(idx)}
+                        className={`w-full text-left p-3.5 rounded-xl border text-sm sm:text-base interactive-transition flex items-start gap-2.5 ${
+                          isAnswered ? 'cursor-default' : 'cursor-pointer'
+                        } ${styleClass}`}
+                      >
+                        <span className="font-mono font-bold text-sm pt-0.5 shrink-0">
+                          {letter}.
+                        </span>
+                        <span className="flex-1 leading-snug">{opt}</span>
+                        {isAnswered && isRightOption && (
+                          <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                        )}
+                        {isAnswered && isPicked && !isRightOption && (
+                          <XCircle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {isAnswered && (
+                  <div
+                    className={`p-3.5 rounded-xl border text-sm leading-relaxed space-y-1 ${
+                      isCorrect
+                        ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-100'
+                        : 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-900 dark:text-rose-100'
+                    }`}
+                  >
+                    <div className="font-bold flex items-center gap-2">
+                      {isCorrect ? (
+                        <>
+                          <CheckCircle2 className="w-4 h-4" />
+                          Jawapan Tepat!
+                        </>
+                      ) : (
+                        <>
+                          <XCircle className="w-4 h-4" />
+                          Kurang Tepat — Jawapan Sebenar ialah{' '}
+                          {String.fromCharCode(65 + currentQ.correctIndex)}
+                        </>
+                      )}
+                    </div>
+                    <p className="opacity-95">{currentQ.explanation}</p>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-200 dark:border-slate-800 shrink-0">
                 <button
                   type="button"
                   onClick={handleRetryMcq}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 cursor-pointer whitespace-nowrap"
                 >
                   <RotateCcw className="w-4 h-4" />
                   Mula Semula
                 </button>
 
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2">
                   {answeredCount === totalQuestions && (
                     <button
                       type="button"
                       onClick={() => setShowSummary(true)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-indigo-600 text-indigo-700 dark:text-indigo-300 text-sm font-semibold hover:bg-indigo-50 dark:hover:bg-indigo-950/40 cursor-pointer whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-indigo-600 text-indigo-700 dark:text-indigo-300 text-xs sm:text-sm font-semibold hover:bg-indigo-50 dark:hover:bg-indigo-950/40 cursor-pointer whitespace-nowrap"
                     >
                       Lihat Keputusan
                     </button>
@@ -452,7 +466,7 @@ export const T2Module6Quiz: React.FC<T2Module6QuizProps> = ({
                   <button
                     type="button"
                     onClick={handleNextMcq}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm sm:text-base font-semibold interactive-transition cursor-pointer whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold interactive-transition cursor-pointer whitespace-nowrap"
                   >
                     {currentIndex === totalQuestions - 1
                       ? 'Tamat & Lihat Skor'
@@ -467,15 +481,15 @@ export const T2Module6Quiz: React.FC<T2Module6QuizProps> = ({
 
       {/* TAB 2: INTERACTIVE MATCHING QUIZ */}
       {activeTab === 'matching' && (
-        <section className="space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-2">
+        <section className="flex-1 min-h-0 flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
+            <div className="flex flex-wrap gap-1.5">
               {activeMatchingSets.map((set, idx) => (
                 <button
                   key={set.id}
                   type="button"
                   onClick={() => resetMatching(idx)}
-                  className={`px-4 py-2 rounded-xl border text-sm font-semibold interactive-transition cursor-pointer whitespace-nowrap ${
+                  className={`px-3.5 py-1.5 rounded-xl border text-xs sm:text-sm font-semibold interactive-transition cursor-pointer whitespace-nowrap ${
                     idx === selectedSetIdx
                       ? 'bg-teal-600 text-white border-teal-600'
                       : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-teal-400'
@@ -489,33 +503,33 @@ export const T2Module6Quiz: React.FC<T2Module6QuizProps> = ({
             <button
               type="button"
               onClick={() => resetMatching(selectedSetIdx)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm font-medium text-slate-700 dark:text-slate-200 hover:border-teal-400 cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 hover:border-teal-400 cursor-pointer whitespace-nowrap"
             >
-              <Shuffle className="w-4 h-4" />
+              <Shuffle className="w-3.5 h-3.5" />
               Rawakkan Semula
             </button>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-200 dark:border-slate-800">
+          <div className="flex-1 min-h-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 flex flex-col gap-3 overflow-y-auto">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200 dark:border-slate-800 shrink-0">
               <div>
-                <h2 className="text-xl font-bold text-slate-900 dark:text-slate-50">
+                <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-50">
                   {currentMatchingSet.title}
                 </h2>
-                <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 mt-0.5">
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
                   {currentMatchingSet.description}
                 </p>
               </div>
-              <div className="text-sm font-mono font-semibold tabular-nums text-teal-700 dark:text-teal-400">
+              <div className="text-xs sm:text-sm font-mono font-semibold tabular-nums text-teal-700 dark:text-teal-400">
                 Dipadankan: {matchedIds.length}/{currentMatchingSet.pairs.length}{' '}
                 · Cubaan: {matchAttempts}
               </div>
             </div>
 
             {matchedIds.length === currentMatchingSet.pairs.length && (
-              <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2 text-base font-bold text-emerald-900 dark:text-emerald-200">
-                  <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+              <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <div className="flex items-center gap-2 text-sm font-bold text-emerald-900 dark:text-emerald-200">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   Tahniah! Semua {currentMatchingSet.pairs.length} pasangan
                   berjaya dipadankan dalam {matchAttempts} cubaan.
                 </div>
@@ -526,17 +540,17 @@ export const T2Module6Quiz: React.FC<T2Module6QuizProps> = ({
                       (selectedSetIdx + 1) % activeMatchingSets.length
                     )
                   }
-                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer whitespace-nowrap"
+                  className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold cursor-pointer whitespace-nowrap"
                 >
                   Set Seterusnya
                 </button>
               </div>
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Left Column */}
-              <div className="space-y-3">
-                <div className="text-sm font-bold text-indigo-700 dark:text-indigo-400">
+              <div className="space-y-2">
+                <div className="text-xs sm:text-sm font-bold text-indigo-700 dark:text-indigo-400">
                   1. Pilih Konsep / Komponen (Kiri)
                 </div>
                 {currentMatchingSet.pairs.map((pair, idx) => {
@@ -550,24 +564,24 @@ export const T2Module6Quiz: React.FC<T2Module6QuizProps> = ({
                       type="button"
                       disabled={isMatched}
                       onClick={() => setSelectedLeftId(pair.id)}
-                      className={`w-full text-left p-4 rounded-xl border text-base font-semibold interactive-transition flex items-center justify-between gap-3 ${
+                      className={`w-full text-left p-3 rounded-xl border text-sm font-semibold interactive-transition flex items-center justify-between gap-2 ${
                         isMatched
                           ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-400 text-emerald-900 dark:text-emerald-200 cursor-default'
                           : isWrong
                             ? 'bg-rose-50 dark:bg-rose-950/50 border-rose-500 text-rose-900 dark:text-rose-200'
                             : isSelected
-                              ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm cursor-pointer'
+                              ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs cursor-pointer'
                               : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 hover:border-indigo-400 cursor-pointer'
                       }`}
                     >
                       <span>
-                        <span className="font-mono text-sm mr-2 opacity-75">
+                        <span className="font-mono text-xs mr-2 opacity-75">
                           {idx + 1}.
                         </span>
                         {pair.left}
                       </span>
                       {isMatched && (
-                        <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                       )}
                     </button>
                   );
@@ -575,8 +589,8 @@ export const T2Module6Quiz: React.FC<T2Module6QuizProps> = ({
               </div>
 
               {/* Right Column */}
-              <div className="space-y-3">
-                <div className="text-sm font-bold text-teal-700 dark:text-teal-400">
+              <div className="space-y-2">
+                <div className="text-xs sm:text-sm font-bold text-teal-700 dark:text-teal-400">
                   2. Klik Fungsi / Huraian Sepadan (Kanan)
                 </div>
                 {shuffledRightItems.map((pair, idx) => {
@@ -590,7 +604,7 @@ export const T2Module6Quiz: React.FC<T2Module6QuizProps> = ({
                       type="button"
                       disabled={isMatched || !selectedLeftId}
                       onClick={() => handleMatchRightClick(pair.id)}
-                      className={`w-full text-left p-4 rounded-xl border text-sm sm:text-base leading-relaxed interactive-transition flex items-start justify-between gap-3 ${
+                      className={`w-full text-left p-3 rounded-xl border text-xs sm:text-sm leading-snug interactive-transition flex items-start justify-between gap-2 ${
                         isMatched
                           ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-400 text-emerald-900 dark:text-emerald-200 cursor-default'
                           : isWrong
@@ -601,12 +615,12 @@ export const T2Module6Quiz: React.FC<T2Module6QuizProps> = ({
                       }`}
                     >
                       <span>
-                        <span className="font-mono font-bold mr-2 text-teal-700 dark:text-teal-400">
+                        <span className="font-mono font-bold mr-1.5 text-teal-700 dark:text-teal-400">
                           {letter}.
                         </span>
                         {pair.right}
                       </span>
-                      <span className="font-mono text-xs text-slate-400 shrink-0 mt-1">
+                      <span className="font-mono text-[11px] text-slate-400 shrink-0 mt-0.5">
                         {pair.pageRef}
                       </span>
                     </button>

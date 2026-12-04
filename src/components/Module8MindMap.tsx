@@ -138,64 +138,61 @@ export const Module8MindMap: React.FC<Module8MindMapProps> = ({
   };
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-          <span className="font-mono font-semibold text-indigo-600 dark:text-indigo-400">Modul 07</span>
-          <span aria-hidden="true">·</span>
-          <span>Ringkasan Visual Keseluruhan Topik (1.1 – 1.6)</span>
+    <div className="h-full flex flex-col gap-3">
+      {/* Compact Header */}
+      <div className="flex flex-wrap items-end justify-between gap-2 shrink-0">
+        <div>
+          <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+            <span className="font-mono font-semibold text-indigo-600 dark:text-indigo-400">Modul 07</span>
+            <span aria-hidden="true">·</span>
+            <span>Ringkasan Visual Keseluruhan Topik (1.1 – 1.6)</span>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+            Peta Minda Interaktif SEE20132
+          </h1>
         </div>
-
-        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
-          Peta Minda Interaktif SEE20132
-        </h1>
-
-        <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-3xl leading-relaxed">
-          Klik mana-mana nod tajuk utama atau sub-topik pada peta minda untuk menyemak isi penting, nombor halaman nota PDF, serta melompat terus ke modul berkaitan.
-        </p>
-      </section>
+      </div>
 
       {/* Interactive Mind Map Stage + Node Inspector */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-        {/* Left: Scrollable & Zoomable Interactive SVG Mind Map */}
-        <div className="xl:col-span-8 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch flex-1 min-h-0">
+        {/* Left: Zoomable Interactive SVG Mind Map */}
+        <div className="xl:col-span-8 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden flex flex-col min-h-0">
           {/* Toolbar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 shrink-0">
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={expandAll}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 hover:border-indigo-400 cursor-pointer whitespace-nowrap"
+                className="px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 hover:border-indigo-400 cursor-pointer whitespace-nowrap"
               >
                 Kembang Semua
               </button>
               <button
                 type="button"
                 onClick={collapseLevel1}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 hover:border-indigo-400 cursor-pointer whitespace-nowrap"
+                className="px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 hover:border-indigo-400 cursor-pointer whitespace-nowrap"
               >
                 Ringkaskan Cabang
               </button>
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1">
               <button
                 type="button"
-                onClick={() => setZoom((z) => Math.max(0.7, Number((z - 0.1).toFixed(2))))}
+                onClick={() => setZoom((z) => Math.max(0.65, Number((z - 0.1).toFixed(2))))}
                 aria-label="Kecilkan paparan"
-                className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-indigo-400 cursor-pointer"
+                className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-indigo-400 cursor-pointer"
               >
                 <ZoomOut className="w-4 h-4" />
               </button>
-              <span className="font-mono text-xs sm:text-sm tabular-nums text-slate-600 dark:text-slate-300 w-12 text-center">
+              <span className="font-mono text-xs tabular-nums text-slate-600 dark:text-slate-300 w-11 text-center">
                 {Math.round(zoom * 100)}%
               </span>
               <button
                 type="button"
                 onClick={() => setZoom((z) => Math.min(1.4, Number((z + 0.1).toFixed(2))))}
                 aria-label="Besarkan paparan"
-                className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-indigo-400 cursor-pointer"
+                className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-indigo-400 cursor-pointer"
               >
                 <ZoomIn className="w-4 h-4" />
               </button>
@@ -203,7 +200,7 @@ export const Module8MindMap: React.FC<Module8MindMapProps> = ({
                 type="button"
                 onClick={() => setZoom(1)}
                 aria-label="Set semula zum"
-                className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-indigo-400 cursor-pointer"
+                className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-indigo-400 cursor-pointer"
               >
                 <Maximize2 className="w-4 h-4" />
               </button>
@@ -211,7 +208,7 @@ export const Module8MindMap: React.FC<Module8MindMapProps> = ({
           </div>
 
           {/* SVG Mind Map Canvas */}
-          <div className="overflow-auto max-h-[620px] p-4 bg-[#F8FAFE] dark:bg-[#0B1121]">
+          <div className="flex-1 overflow-auto p-3 bg-[#F8FAFE] dark:bg-[#0B1121]">
             <div
               style={{
                 width: `${layout.totalWidth * zoom}px`,
@@ -336,8 +333,8 @@ export const Module8MindMap: React.FC<Module8MindMapProps> = ({
         </div>
 
         {/* Right: Selected Node Detail Inspector */}
-        <div className="xl:col-span-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5">
-          <div className="flex items-center justify-between text-sm text-slate-500 dark:text-slate-400">
+        <div className="xl:col-span-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 overflow-y-auto space-y-4">
+          <div className="flex items-center justify-between text-xs sm:text-sm text-slate-500 dark:text-slate-400">
             <span className="font-mono font-semibold text-indigo-600 dark:text-indigo-400">
               Halaman {selectedNode.page}
             </span>
@@ -348,23 +345,23 @@ export const Module8MindMap: React.FC<Module8MindMapProps> = ({
             </span>
           </div>
 
-          <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-50 leading-snug">
+          <h2 className="text-xl font-bold text-slate-900 dark:text-slate-50 leading-snug">
             {selectedNode.label}
           </h2>
 
-          <p className="text-base text-slate-700 dark:text-slate-300 leading-relaxed">
+          <p className="text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed">
             {selectedNode.summary || 'Pilih sub-topik di bawah atau klik cabang lain untuk membaca nota ringkas.'}
           </p>
 
           {selectedNode.points.length > 0 && (
-            <div className="space-y-2.5 pt-4 border-t border-slate-200 dark:border-slate-800">
-              <div className="text-sm font-bold text-slate-900 dark:text-slate-100">
+            <div className="space-y-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+              <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100">
                 Isi Penting Nota:
               </div>
-              <ul className="space-y-2 text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed">
+              <ul className="space-y-1.5 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
                 {selectedNode.points.map((pt, idx) => (
                   <li key={idx} className="flex items-start gap-2">
-                    <ChevronRight className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0 mt-1" />
+                    <ChevronRight className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0 mt-0.5" />
                     <span>{pt}</span>
                   </li>
                 ))}
@@ -373,9 +370,9 @@ export const Module8MindMap: React.FC<Module8MindMapProps> = ({
           )}
 
           {selectedNode.children.length > 0 && (
-            <div className="space-y-2 pt-4 border-t border-slate-200 dark:border-slate-800">
-              <div className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                Sub-topik Berkaitan (Klik untuk pilih):
+            <div className="space-y-1.5 pt-3 border-t border-slate-200 dark:border-slate-800">
+              <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100">
+                Sub-topik Berkaitan:
               </div>
               <div className="space-y-1.5">
                 {selectedNode.children.map((ch) => (
@@ -386,7 +383,7 @@ export const Module8MindMap: React.FC<Module8MindMapProps> = ({
                       if (collapsedIds[selectedNode.id]) toggleCollapse(selectedNode.id);
                       setSelectedNodeId(ch.id);
                     }}
-                    className="w-full text-left px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 hover:border-indigo-400 text-sm font-medium text-slate-800 dark:text-slate-200 flex items-center justify-between gap-2 cursor-pointer interactive-transition"
+                    className="w-full text-left px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 hover:border-indigo-400 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200 flex items-center justify-between gap-2 cursor-pointer interactive-transition"
                   >
                     <span className="truncate">{ch.label}</span>
                     <ChevronDown className="w-4 h-4 -rotate-90 text-slate-400 shrink-0" />
@@ -397,11 +394,11 @@ export const Module8MindMap: React.FC<Module8MindMapProps> = ({
           )}
 
           {selectedNode.moduleTarget && (
-            <div className="pt-4 border-t border-slate-200 dark:border-slate-800">
+            <div className="pt-3 border-t border-slate-200 dark:border-slate-800">
               <button
                 type="button"
                 onClick={() => onNavigateModule(selectedNode.moduleTarget!)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold interactive-transition cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold interactive-transition cursor-pointer whitespace-nowrap"
               >
                 Buka Modul Berkaitan
                 <ArrowRight className="w-4 h-4" />
@@ -409,18 +406,6 @@ export const Module8MindMap: React.FC<Module8MindMapProps> = ({
             </div>
           )}
         </div>
-      </div>
-
-      {/* Bottom Next Action */}
-      <div className="flex justify-end pt-4 border-t border-slate-200 dark:border-slate-800">
-        <button
-          type="button"
-          onClick={() => onNavigateModule('kuiz')}
-          className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-base font-semibold interactive-transition cursor-pointer whitespace-nowrap"
-        >
-          Seterusnya: Kuiz Formatif & Padanan
-          <ArrowRight className="w-5 h-5" />
-        </button>
       </div>
     </div>
   );
