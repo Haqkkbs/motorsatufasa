@@ -1,6 +1,6 @@
 {
   "name": "SEE20132 — Motor Elektrik Satu Fasa",
   "description": "Aplikasi web nota pembelajaran interaktif bagi kursus SEE20132 Topik 2: Pemasangan dan Kawalan Motor (Motor Elektrik Satu Fasa) lengkap dengan rajah interaktif, simulator suis empar, kalkulator kuasa HP/W/kW, kajian kes plat nama, dan kuiz formatif.",
-  "requestFramePermissions": [],
+  "requestFramePermissions": ["camera"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

@@ -14,8 +14,14 @@ import {
   Minimize2,
   Maximize,
   Minimize,
+  Camera,
+  SwitchCamera,
+  ZoomIn,
+  ZoomOut,
+  X,
 } from 'lucide-react';
 import { MOTOR_PARTS_HOTSPOTS } from '../data/motorData';
+import { useArCamera } from '../hooks/useArCamera';
 
 interface MotorCutaway3DProps {
   selectedId: string;
@@ -165,6 +171,7 @@ export const MotorCutaway3D: React.FC<MotorCutaway3DProps> = ({
   const [rpmPct, setRpmPct] = useState<number>(100);
   const [webglError, setWebglError] = useState<string | null>(null);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const ar = useArCamera();
 
   useEffect(() => {
     if (!isFullscreen) return;
@@ -181,6 +188,8 @@ export const MotorCutaway3D: React.FC<MotorCutaway3DProps> = ({
   const isSpinningRef = useRef<boolean>(isSpinning);
   const explodeTargetRef = useRef<number>(explode);
   const isCutawayRef = useRef<boolean>(isCutaway);
+  const isArActiveRef = useRef<boolean>(ar.isArActive);
+  const arScaleRef = useRef<number>(ar.arScale);
   const onSelectRef = useRef(onSelect);
   const cameraPresetRef = useRef<{
     trigger: number;
@@ -208,6 +217,14 @@ export const MotorCutaway3D: React.FC<MotorCutaway3DProps> = ({
   }, [onSelect]);
 
   useEffect(() => {
+    isArActiveRef.current = ar.isArActive;
+  }, [ar.isArActive]);
+
+  useEffect(() => {
+    arScaleRef.current = ar.arScale;
+  }, [ar.arScale]);
+
+  useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
 
@@ -218,7 +235,7 @@ export const MotorCutaway3D: React.FC<MotorCutaway3DProps> = ({
       renderer = new THREE.WebGLRenderer({
         antialias: !isSoftwareGl,
         powerPreference: 'high-performance',
-        alpha: false,
+        alpha: true,
       });
     } catch {
       setWebglError('Paparan WebGL 3D tidak tersedia pada pelayar ini.');
@@ -269,8 +286,14 @@ export const MotorCutaway3D: React.FC<MotorCutaway3DProps> = ({
     const lightBg = new THREE.Color('#eef2fa');
     const darkBg = new THREE.Color('#0b1324');
     const syncTheme = () => {
+      if (isArActiveRef.current) {
+        scene.background = null;
+        renderer.setClearColor(0x000000, 0);
+        return;
+      }
       const isDark = document.documentElement.classList.contains('dark');
       scene.background = isDark ? darkBg : lightBg;
+      renderer.setClearAlpha(1);
     };
     syncTheme();
     const themeObserver = new MutationObserver(syncTheme);
@@ -1356,6 +1379,8 @@ export const MotorCutaway3D: React.FC<MotorCutaway3DProps> = ({
     // Pre-allocated animation state & reusable colors (Zero GC in loop)
     let prevTime = performance.now();
     let currentExplode = 0;
+    let currentScale = 1;
+    let lastArActive = false;
     let currentRpm = isSpinningRef.current ? 1 : 0;
     let lastReportedRpm = 100;
     const selectEmissiveColor = new THREE.Color('#38bdf8');
@@ -1368,6 +1393,17 @@ export const MotorCutaway3D: React.FC<MotorCutaway3DProps> = ({
       prevTime = now;
 
       if (!contextLost) {
+        // 0. AR transparency & model scale sync
+        const arNow = isArActiveRef.current;
+        if (arNow !== lastArActive) {
+          lastArActive = arNow;
+          syncTheme();
+          shadowPlaneMat.opacity = arNow ? 0.45 : 0.72;
+        }
+        const targetScale = arNow ? arScaleRef.current : 1;
+        currentScale = THREE.MathUtils.damp(currentScale, targetScale, 8, dt);
+        motorRoot.scale.setScalar(currentScale);
+
         // 1. Cutaway toggle visibility
         const showPatch = !isCutawayRef.current;
         kukCutawayPatchGroup.visible = showPatch;
@@ -1612,82 +1648,194 @@ export const MotorCutaway3D: React.FC<MotorCutaway3DProps> = ({
 
   const switchOpen = rpmPct >= 75;
   const activePartInfo = MOTOR_PARTS_HOTSPOTS.find((p) => p.id === selectedId);
+  const expanded = isFullscreen || ar.isArActive;
 
   return (
     <div
       className={
-        isFullscreen
-          ? 'fixed inset-0 z-[100] w-screen h-dvh flex flex-col bg-[#eef2fa] dark:bg-[#0b1324] overflow-hidden select-none'
+        expanded
+          ? 'fixed inset-0 z-[110] w-screen h-dvh flex flex-col bg-[#0b1324] overflow-hidden select-none'
           : 'relative w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-[#eef2fa] dark:bg-[#0b1324] overflow-hidden select-none'
       }
     >
-      {/* Dedicated WebGL Mount Container */}
+      {/* Viewport Container (AR Camera Video + Transparent WebGL Canvas) */}
       <div
-        ref={mountRef}
         className={
-          isFullscreen
-            ? 'flex-1 w-full min-h-0'
-            : 'w-full h-[310px] sm:h-[365px] xl:h-[390px]'
+          expanded
+            ? 'relative flex-1 w-full min-h-0 overflow-hidden'
+            : 'relative w-full h-[310px] sm:h-[365px] xl:h-[390px] overflow-hidden'
         }
-        aria-label="Model 3D Interaktif Binaan Asas Motor AU Satu Fasa"
-      />
+      >
+        {/* Live Camera Passthrough Layer for AR Mode */}
+        {ar.isArActive && !ar.arError && (
+          <video
+            ref={ar.videoRef}
+            autoPlay
+            playsInline
+            muted
+            className={`absolute inset-0 w-full h-full object-cover ${
+              ar.facingMode === 'user' ? '-scale-x-100' : ''
+            }`}
+          />
+        )}
 
-      {/* Top-Left Compact Telemetry Label (Solid non-blurred surface over WebGL) */}
-      <div className="pointer-events-none absolute top-2.5 left-2.5 flex flex-wrap items-center gap-1.5 max-w-[68%]">
-        <div className="px-2.5 py-1 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-700 text-[11px] sm:text-xs font-semibold text-slate-800 dark:text-slate-100 shadow-xs">
-          Dipilih:{' '}
-          <span className="text-indigo-600 dark:text-indigo-400">
-            {PART_NAMES_MAP[selectedId] || selectedId}
-          </span>
-          {isFullscreen && activePartInfo && (
-            <span className="hidden md:inline font-normal text-slate-600 dark:text-slate-300">
-              {' '}
-              — {activePartInfo.summary}
-            </span>
-          )}
-        </div>
-        {hoveredPartId && hoveredPartId !== selectedId && (
-          <div className="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-semibold shadow-xs">
-            Klik: {PART_NAMES_MAP[hoveredPartId] || hoveredPartId}
+        {/* Subtle AR Framing Corners (No backdrop-filter over WebGL) */}
+        {ar.isArActive && !ar.arError && (
+          <div className="pointer-events-none absolute inset-4 z-10">
+            <div className="absolute top-0 left-0 w-6 h-6 border-t-2 border-l-2 border-emerald-400/80 rounded-tl-md" />
+            <div className="absolute top-0 right-0 w-6 h-6 border-t-2 border-r-2 border-emerald-400/80 rounded-tr-md" />
+            <div className="absolute bottom-0 left-0 w-6 h-6 border-b-2 border-l-2 border-emerald-400/80 rounded-bl-md" />
+            <div className="absolute bottom-0 right-0 w-6 h-6 border-b-2 border-r-2 border-emerald-400/80 rounded-br-md" />
           </div>
         )}
-      </div>
 
-      {/* Top-Right Centrifugal Switch, Speed Indicator & Fullscreen Quick Exit */}
-      <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
-        <div className="pointer-events-none hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-700 text-[11px] font-mono font-semibold text-slate-700 dark:text-slate-200 shadow-xs">
-          <span className="tabular-nums">Laju: {rpmPct}%</span>
-          <span aria-hidden="true" className="text-slate-400">
-            |
-          </span>
-          <span
-            className={
-              switchOpen
-                ? 'text-teal-700 dark:text-teal-400'
-                : 'text-amber-600 dark:text-amber-400'
-            }
-          >
-            Suis Empar: {switchOpen ? 'BUKA' : 'TUTUP'}
-          </span>
+        {/* Dedicated WebGL Mount Container */}
+        <div
+          ref={mountRef}
+          className="relative z-10 w-full h-full"
+          aria-label="Model 3D Interaktif Binaan Asas Motor AU Satu Fasa"
+        />
+
+        {/* AR Camera Error Banner */}
+        {ar.isArActive && ar.arError && (
+          <div className="absolute top-14 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-md rounded-xl bg-white dark:bg-slate-900 border border-amber-400 p-3.5 shadow-lg text-center space-y-2">
+            <div className="text-xs sm:text-sm font-semibold text-amber-800 dark:text-amber-200">
+              {ar.arError}
+            </div>
+            <div className="flex items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => ar.startAr()}
+                className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold cursor-pointer"
+              >
+                Cuba Semula
+              </button>
+              <button
+                type="button"
+                onClick={ar.stopAr}
+                className="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs font-semibold cursor-pointer"
+              >
+                Tutup AR
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Top-Left Compact Telemetry Label (Solid non-blurred surface over WebGL) */}
+        <div className="pointer-events-none absolute top-2.5 left-2.5 z-20 flex flex-wrap items-center gap-1.5 max-w-[60%]">
+          {ar.isArActive && (
+            <div className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold shadow-xs">
+              MOD AR LANGSUNG
+            </div>
+          )}
+          <div className="px-2.5 py-1 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-700 text-[11px] sm:text-xs font-semibold text-slate-800 dark:text-slate-100 shadow-xs">
+            Dipilih:{' '}
+            <span className="text-indigo-600 dark:text-indigo-400">
+              {PART_NAMES_MAP[selectedId] || selectedId}
+            </span>
+            {expanded && activePartInfo && (
+              <span className="hidden md:inline font-normal text-slate-600 dark:text-slate-300">
+                {' '}
+                — {activePartInfo.summary}
+              </span>
+            )}
+          </div>
+          {hoveredPartId && hoveredPartId !== selectedId && (
+            <div className="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-semibold shadow-xs">
+              Klik: {PART_NAMES_MAP[hoveredPartId] || hoveredPartId}
+            </div>
+          )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => setIsFullscreen((v) => !v)}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-800 dark:text-slate-100 hover:border-indigo-500 shadow-xs cursor-pointer"
-          title={isFullscreen ? 'Keluar skrin penuh (Esc)' : 'Paparan skrin penuh 3D'}
-        >
-          {isFullscreen ? (
-            <Minimize className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-          ) : (
-            <Maximize className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+        {/* Top-Right Telemetry, AR Trigger & Fullscreen Toggle */}
+        <div className="absolute top-2.5 right-2.5 z-20 flex flex-wrap items-center justify-end gap-1.5">
+          {!ar.isArActive && (
+            <div className="pointer-events-none hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-700 text-[11px] font-mono font-semibold text-slate-700 dark:text-slate-200 shadow-xs">
+              <span className="tabular-nums">Laju: {rpmPct}%</span>
+              <span aria-hidden="true" className="text-slate-400">
+                |
+              </span>
+              <span
+                className={
+                  switchOpen
+                    ? 'text-teal-700 dark:text-teal-400'
+                    : 'text-amber-600 dark:text-amber-400'
+                }
+              >
+                Suis Empar: {switchOpen ? 'BUKA' : 'TUTUP'}
+              </span>
+            </div>
           )}
-          <span>{isFullscreen ? 'Keluar' : 'Skrin Penuh'}</span>
-        </button>
+
+          {ar.isArActive ? (
+            <>
+              <button
+                type="button"
+                onClick={() => ar.adjustScale(-0.15)}
+                className="inline-flex items-center px-2 py-1 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-emerald-500 shadow-xs cursor-pointer"
+                title="Kecilkan saiz AR"
+              >
+                <ZoomOut className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => ar.adjustScale(0.15)}
+                className="inline-flex items-center px-2 py-1 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-emerald-500 shadow-xs cursor-pointer"
+                title="Besarkan saiz AR"
+              >
+                <ZoomIn className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={ar.flipCamera}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-800 dark:text-slate-100 hover:border-emerald-500 shadow-xs cursor-pointer"
+                title="Tukar kamera depan / belakang"
+              >
+                <SwitchCamera className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                <span className="hidden sm:inline">Tukar Kamera</span>
+              </button>
+              <button
+                type="button"
+                onClick={ar.stopAr}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold shadow-xs cursor-pointer"
+                title="Keluar Mod AR (Esc)"
+              >
+                <X className="w-3.5 h-3.5" />
+                <span>Tutup AR</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => ar.startAr('environment')}
+                disabled={ar.isStarting}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-xs cursor-pointer disabled:opacity-60"
+                title="Buka Mod AR menggunakan kamera untuk melihat motor di dunia sebenar"
+              >
+                <Camera className="w-3.5 h-3.5" />
+                <span>{ar.isStarting ? 'Membuka...' : 'Mod AR'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsFullscreen((v) => !v)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-800 dark:text-slate-100 hover:border-indigo-500 shadow-xs cursor-pointer"
+                title={isFullscreen ? 'Keluar skrin penuh (Esc)' : 'Paparan skrin penuh 3D'}
+              >
+                {isFullscreen ? (
+                  <Minimize className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                ) : (
+                  <Maximize className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                )}
+                <span>{isFullscreen ? 'Keluar' : 'Skrin Penuh'}</span>
+              </button>
+            </>
+          )}
+        </div>
       </div>
 
-      {/* Fullscreen-Only Quick Part Selector Bar */}
-      {isFullscreen && (
+      {/* Fullscreen / AR Quick Part Selector Bar */}
+      {expanded && (
         <div className="border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 px-3 py-1.5 flex items-center gap-1.5 overflow-x-auto">
           {MOTOR_PARTS_HOTSPOTS.map((part, idx) => {
             const active = part.id === selectedId;

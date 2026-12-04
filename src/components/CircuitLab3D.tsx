@@ -2,7 +2,18 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { RotateCcw, AlertTriangle, Maximize, Minimize } from 'lucide-react';
+import {
+  RotateCcw,
+  AlertTriangle,
+  Maximize,
+  Minimize,
+  Camera,
+  SwitchCamera,
+  ZoomIn,
+  ZoomOut,
+  X,
+} from 'lucide-react';
+import { useArCamera, ArCameraController } from '../hooks/useArCamera';
 
 function useFullscreenToggle() {
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -16,6 +27,193 @@ function useFullscreenToggle() {
   }, [isFullscreen]);
   return { isFullscreen, toggleFullscreen: () => setIsFullscreen((v) => !v) };
 }
+
+interface Viewer3DShellProps {
+  mountRef: React.RefObject<HTMLDivElement | null>;
+  ar: ArCameraController;
+  isFullscreen: boolean;
+  onToggleFullscreen: () => void;
+  onResetCamera: () => void;
+  heightClass: string;
+  ariaLabel: string;
+  badgeContent: React.ReactNode;
+}
+
+const Viewer3DShell: React.FC<Viewer3DShellProps> = ({
+  mountRef,
+  ar,
+  isFullscreen,
+  onToggleFullscreen,
+  onResetCamera,
+  heightClass,
+  ariaLabel,
+  badgeContent,
+}) => {
+  const expanded = isFullscreen || ar.isArActive;
+
+  return (
+    <div
+      className={
+        expanded
+          ? 'fixed inset-0 z-[110] w-screen h-dvh flex flex-col bg-[#0b1324] overflow-hidden select-none'
+          : 'relative w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-[#eef2fa] dark:bg-[#0b1324] overflow-hidden select-none'
+      }
+    >
+      <div
+        className={
+          expanded
+            ? 'relative flex-1 w-full min-h-0 overflow-hidden'
+            : `relative w-full ${heightClass} overflow-hidden`
+        }
+      >
+        {ar.isArActive && !ar.arError && (
+          <video
+            ref={ar.videoRef}
+            autoPlay
+            playsInline
+            muted
+            className={`absolute inset-0 w-full h-full object-cover ${
+              ar.facingMode === 'user' ? '-scale-x-100' : ''
+            }`}
+          />
+        )}
+
+        {ar.isArActive && !ar.arError && (
+          <div className="pointer-events-none absolute inset-4 z-10">
+            <div className="absolute top-0 left-0 w-6 h-6 border-t-2 border-l-2 border-emerald-400/80 rounded-tl-md" />
+            <div className="absolute top-0 right-0 w-6 h-6 border-t-2 border-r-2 border-emerald-400/80 rounded-tr-md" />
+            <div className="absolute bottom-0 left-0 w-6 h-6 border-b-2 border-l-2 border-emerald-400/80 rounded-bl-md" />
+            <div className="absolute bottom-0 right-0 w-6 h-6 border-b-2 border-r-2 border-emerald-400/80 rounded-br-md" />
+          </div>
+        )}
+
+        <div
+          ref={mountRef}
+          className="relative z-10 w-full h-full"
+          aria-label={ariaLabel}
+        />
+
+        {ar.isArActive && ar.arError && (
+          <div className="absolute top-14 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-md rounded-xl bg-white dark:bg-slate-900 border border-amber-400 p-3.5 shadow-lg text-center space-y-2">
+            <div className="text-xs sm:text-sm font-semibold text-amber-800 dark:text-amber-200">
+              {ar.arError}
+            </div>
+            <div className="flex items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => ar.startAr()}
+                className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold cursor-pointer"
+              >
+                Cuba Semula
+              </button>
+              <button
+                type="button"
+                onClick={ar.stopAr}
+                className="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs font-semibold cursor-pointer"
+              >
+                Tutup AR
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="pointer-events-none absolute top-2 left-2 z-20 flex flex-wrap items-center gap-1.5">
+          {ar.isArActive && (
+            <div className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold shadow-xs">
+              MOD AR
+            </div>
+          )}
+          <div className="px-2.5 py-1 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+            {badgeContent}
+          </div>
+        </div>
+
+        <div className="absolute bottom-2 right-2 z-20 flex flex-wrap items-center justify-end gap-1.5">
+          {ar.isArActive ? (
+            <>
+              <button
+                type="button"
+                onClick={() => ar.adjustScale(-0.15)}
+                className="inline-flex items-center px-2 py-1 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-emerald-500 cursor-pointer"
+                title="Kecilkan saiz AR"
+              >
+                <ZoomOut className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => ar.adjustScale(0.15)}
+                className="inline-flex items-center px-2 py-1 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-emerald-500 cursor-pointer"
+                title="Besarkan saiz AR"
+              >
+                <ZoomIn className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={ar.flipCamera}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:border-emerald-500 cursor-pointer"
+                title="Tukar kamera"
+              >
+                <SwitchCamera className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                <span className="hidden sm:inline">Kamera</span>
+              </button>
+              <button
+                type="button"
+                onClick={onResetCamera}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:border-indigo-400 cursor-pointer"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>Reset</span>
+              </button>
+              <button
+                type="button"
+                onClick={ar.stopAr}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold cursor-pointer"
+              >
+                <X className="w-3 h-3" />
+                <span>Tutup AR</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={onResetCamera}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:border-indigo-400 cursor-pointer"
+                title="Set semula kamera 3D"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>Reset 3D</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => ar.startAr('environment')}
+                disabled={ar.isStarting}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer disabled:opacity-60"
+                title="Buka Mod AR menggunakan kamera"
+              >
+                <Camera className="w-3 h-3" />
+                <span>{ar.isStarting ? '...' : 'Mod AR'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={onToggleFullscreen}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold cursor-pointer"
+                title={isFullscreen ? 'Keluar skrin penuh (Esc)' : 'Skrin penuh 3D'}
+              >
+                {isFullscreen ? (
+                  <Minimize className="w-3 h-3" />
+                ) : (
+                  <Maximize className="w-3 h-3" />
+                )}
+                <span>{isFullscreen ? 'Keluar' : 'Skrin Penuh'}</span>
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
 
 // =============================================================================
 // SHARED STUDIO THREE.JS SETUP HELPERS
@@ -48,6 +246,7 @@ interface StudioContext {
   controls: OrbitControls;
   isSoftwareGl: boolean;
   startLoop: (onFrame: (dt: number, elapsed: number) => void) => void;
+  setArMode: (active: boolean, scale: number, contentRoot?: THREE.Object3D) => void;
   resetCamera: () => void;
   dispose: () => void;
 }
@@ -63,7 +262,7 @@ function createStudioScene(
   const renderer = new THREE.WebGLRenderer({
     antialias: !isSoftwareGl,
     powerPreference: 'high-performance',
-    alpha: false,
+    alpha: true,
   });
 
   const width = Math.max(container.clientWidth, 280);
@@ -108,9 +307,20 @@ function createStudioScene(
 
   const lightBg = new THREE.Color('#eef2fa');
   const darkBg = new THREE.Color('#0b1324');
+  let arActiveFlag = false;
+  let arTargetScale = 1;
+  let arScaleRoot: THREE.Object3D | null = null;
+  let arCurrentScale = 1;
+
   const syncTheme = () => {
+    if (arActiveFlag) {
+      scene.background = null;
+      renderer.setClearColor(0x000000, 0);
+      return;
+    }
     const isDark = document.documentElement.classList.contains('dark');
     scene.background = isDark ? darkBg : lightBg;
+    renderer.setClearAlpha(1);
   };
   syncTheme();
   const themeObserver = new MutationObserver(syncTheme);
@@ -285,6 +495,15 @@ function createStudioScene(
             isGliding = false;
           }
         }
+        if (arScaleRoot) {
+          arCurrentScale = THREE.MathUtils.damp(
+            arCurrentScale,
+            arActiveFlag ? arTargetScale : 1,
+            8,
+            dt
+          );
+          arScaleRoot.scale.setScalar(arCurrentScale);
+        }
         onFrame(dt, elapsed);
         controls.update();
         renderer.render(scene, camera);
@@ -292,6 +511,18 @@ function createStudioScene(
       scheduleNext(tick);
     };
     scheduleNext(tick);
+  };
+
+  const setArMode = (
+    active: boolean,
+    scale: number,
+    contentRoot?: THREE.Object3D
+  ) => {
+    arActiveFlag = active;
+    arTargetScale = scale;
+    if (contentRoot) arScaleRoot = contentRoot;
+    benchMesh.visible = !active;
+    syncTheme();
   };
 
   const resetCamera = () => {
@@ -334,6 +565,7 @@ function createStudioScene(
     controls,
     isSoftwareGl,
     startLoop,
+    setArMode,
     resetCamera,
     dispose,
   };
@@ -534,8 +766,10 @@ export const InductionSim3D: React.FC<InductionSim3DProps> = ({
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const studioRef = useRef<StudioContext | null>(null);
+  const rootRef = useRef<THREE.Group | null>(null);
   const [err, setErr] = useState(false);
   const { isFullscreen, toggleFullscreen } = useFullscreenToggle();
+  const ar = useArCamera();
 
   const stateRef = useRef({
     simMode,
@@ -576,6 +810,7 @@ export const InductionSim3D: React.FC<InductionSim3DProps> = ({
 
     const { scene, isSoftwareGl } = studio;
     const root = new THREE.Group();
+    rootRef.current = root;
     scene.add(root);
 
     // --- LEFT: Open-Face 3D Stator + Rotating Field + Rotor ---
@@ -892,57 +1127,44 @@ export const InductionSim3D: React.FC<InductionSim3DProps> = ({
     return () => {
       studio.dispose();
       studioRef.current = null;
+      rootRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    studioRef.current?.setArMode(
+      ar.isArActive,
+      ar.arScale,
+      rootRef.current ?? undefined
+    );
+  }, [ar.isArActive, ar.arScale]);
 
   if (err) return <WebGLFallbackBox onFallback2D={onFallback2D} />;
 
   return (
-    <div
-      className={
-        isFullscreen
-          ? 'fixed inset-0 z-[100] w-screen h-dvh flex flex-col bg-[#eef2fa] dark:bg-[#0b1324] overflow-hidden select-none'
-          : 'relative w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-[#eef2fa] dark:bg-[#0b1324] overflow-hidden select-none'
+    <Viewer3DShell
+      mountRef={mountRef}
+      ar={ar}
+      isFullscreen={isFullscreen}
+      onToggleFullscreen={toggleFullscreen}
+      onResetCamera={() => studioRef.current?.resetCamera()}
+      heightClass="h-[290px] sm:h-[315px]"
+      ariaLabel="Simulator 3D Medan Magnet, Pemutar dan Suis Empar"
+      badgeContent={
+        <>
+          {simMode === 'aruhan' ? 'Aruhan 3D' : 'Segerak 3D'} · Suis Empar:{' '}
+          <span
+            className={
+              centrifugalSwitchClosed
+                ? 'text-amber-600 dark:text-amber-400'
+                : 'text-teal-600 dark:text-teal-400'
+            }
+          >
+            {centrifugalSwitchClosed ? 'TERTUTUP' : 'TERBUKA'}
+          </span>
+        </>
       }
-    >
-      <div
-        ref={mountRef}
-        className={isFullscreen ? 'flex-1 w-full min-h-0' : 'w-full h-[290px] sm:h-[315px]'}
-        aria-label="Simulator 3D Medan Magnet, Pemutar dan Suis Empar"
-      />
-      <div className="pointer-events-none absolute top-2 left-2 px-2.5 py-1 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200">
-        {simMode === 'aruhan' ? 'Aruhan 3D' : 'Segerak 3D'} · Suis Empar:{' '}
-        <span
-          className={
-            centrifugalSwitchClosed
-              ? 'text-amber-600 dark:text-amber-400'
-              : 'text-teal-600 dark:text-teal-400'
-          }
-        >
-          {centrifugalSwitchClosed ? 'TERTUTUP' : 'TERBUKA'}
-        </span>
-      </div>
-      <div className="absolute bottom-2 right-2 flex items-center gap-1.5">
-        <button
-          type="button"
-          onClick={() => studioRef.current?.resetCamera()}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:border-indigo-400 cursor-pointer"
-          title="Set semula kamera 3D"
-        >
-          <RotateCcw className="w-3 h-3" />
-          <span>Reset 3D</span>
-        </button>
-        <button
-          type="button"
-          onClick={toggleFullscreen}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold cursor-pointer"
-          title={isFullscreen ? 'Keluar skrin penuh (Esc)' : 'Skrin penuh 3D'}
-        >
-          {isFullscreen ? <Minimize className="w-3 h-3" /> : <Maximize className="w-3 h-3" />}
-          <span>{isFullscreen ? 'Keluar' : 'Skrin Penuh'}</span>
-        </button>
-      </div>
-    </div>
+    />
   );
 };
 
@@ -967,8 +1189,10 @@ export const ProcessCircuit3D: React.FC<ProcessCircuit3DProps> = ({
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const studioRef = useRef<StudioContext | null>(null);
+  const rootRef = useRef<THREE.Group | null>(null);
   const [err, setErr] = useState(false);
   const { isFullscreen, toggleFullscreen } = useFullscreenToggle();
+  const ar = useArCamera();
 
   const propsRef = useRef({ scenarioId, stepIdx, speedPct, switchClosed });
   useEffect(() => {
@@ -996,6 +1220,7 @@ export const ProcessCircuit3D: React.FC<ProcessCircuit3DProps> = ({
 
     const { scene, isSoftwareGl } = studio;
     const root = new THREE.Group();
+    rootRef.current = root;
     scene.add(root);
 
     // --- SCENARIO A: CAPACITOR START-RUN 3D RIG ---
@@ -1331,48 +1556,31 @@ export const ProcessCircuit3D: React.FC<ProcessCircuit3DProps> = ({
     return () => {
       studio.dispose();
       studioRef.current = null;
+      rootRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    studioRef.current?.setArMode(
+      ar.isArActive,
+      ar.arScale,
+      rootRef.current ?? undefined
+    );
+  }, [ar.isArActive, ar.arScale]);
 
   if (err) return <WebGLFallbackBox onFallback2D={onFallback2D} />;
 
   return (
-    <div
-      className={
-        isFullscreen
-          ? 'fixed inset-0 z-[100] w-screen h-dvh flex flex-col bg-[#eef2fa] dark:bg-[#0b1324] overflow-hidden select-none'
-          : 'relative w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-[#eef2fa] dark:bg-[#0b1324] overflow-hidden select-none'
-      }
-    >
-      <div
-        ref={mountRef}
-        className={isFullscreen ? 'flex-1 w-full min-h-0' : 'w-full h-[265px] sm:h-[295px]'}
-        aria-label="Simulasi Litar 3D Proses Permulaan Motor"
-      />
-      <div className="pointer-events-none absolute top-2 left-2 px-2.5 py-1 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200">
-        Mod 3D Interaktif · Langkah {stepIdx + 1} · Laju {speedPct}%
-      </div>
-      <div className="absolute bottom-2 right-2 flex items-center gap-1.5">
-        <button
-          type="button"
-          onClick={() => studioRef.current?.resetCamera()}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:border-indigo-400 cursor-pointer"
-          title="Set semula kamera 3D"
-        >
-          <RotateCcw className="w-3 h-3" />
-          <span>Reset 3D</span>
-        </button>
-        <button
-          type="button"
-          onClick={toggleFullscreen}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold cursor-pointer"
-          title={isFullscreen ? 'Keluar skrin penuh (Esc)' : 'Skrin penuh 3D'}
-        >
-          {isFullscreen ? <Minimize className="w-3 h-3" /> : <Maximize className="w-3 h-3" />}
-          <span>{isFullscreen ? 'Keluar' : 'Skrin Penuh'}</span>
-        </button>
-      </div>
-    </div>
+    <Viewer3DShell
+      mountRef={mountRef}
+      ar={ar}
+      isFullscreen={isFullscreen}
+      onToggleFullscreen={toggleFullscreen}
+      onResetCamera={() => studioRef.current?.resetCamera()}
+      heightClass="h-[265px] sm:h-[295px]"
+      ariaLabel="Simulasi Litar 3D Proses Permulaan Motor"
+      badgeContent={`Mod 3D Interaktif · Langkah ${stepIdx + 1} · Laju ${speedPct}%`}
+    />
   );
 };
 
@@ -1403,8 +1611,10 @@ export const ControlPanel3D: React.FC<ControlPanel3DProps> = ({
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const studioRef = useRef<StudioContext | null>(null);
+  const rootRef = useRef<THREE.Group | null>(null);
   const [err, setErr] = useState(false);
   const { isFullscreen, toggleFullscreen } = useFullscreenToggle();
+  const ar = useArCamera();
 
   const stateRef = useRef({
     mode,
@@ -1457,6 +1667,7 @@ export const ControlPanel3D: React.FC<ControlPanel3DProps> = ({
 
     const { scene, isSoftwareGl } = studio;
     const root = new THREE.Group();
+    rootRef.current = root;
     scene.add(root);
 
     // =========================================================================
@@ -1827,68 +2038,55 @@ export const ControlPanel3D: React.FC<ControlPanel3DProps> = ({
     return () => {
       studio.dispose();
       studioRef.current = null;
+      rootRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    studioRef.current?.setArMode(
+      ar.isArActive,
+      ar.arScale,
+      rootRef.current ?? undefined
+    );
+  }, [ar.isArActive, ar.arScale]);
 
   if (err) return <WebGLFallbackBox onFallback2D={onFallback2D} />;
 
   return (
-    <div
-      className={
-        isFullscreen
-          ? 'fixed inset-0 z-[100] w-screen h-dvh flex flex-col bg-[#eef2fa] dark:bg-[#0b1324] overflow-hidden select-none'
-          : 'relative w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-[#eef2fa] dark:bg-[#0b1324] overflow-hidden select-none'
+    <Viewer3DShell
+      mountRef={mountRef}
+      ar={ar}
+      isFullscreen={isFullscreen}
+      onToggleFullscreen={toggleFullscreen}
+      onResetCamera={() => studioRef.current?.resetCamera()}
+      heightClass="h-[270px] sm:h-[305px]"
+      ariaLabel={
+        mode === 'dol'
+          ? 'Model 3D Panel Kawalan Pemula DOL'
+          : 'Model 3D Sistem Pam Air Automatik Suis Apung'
       }
-    >
-      <div
-        ref={mountRef}
-        className={isFullscreen ? 'flex-1 w-full min-h-0' : 'w-full h-[270px] sm:h-[305px]'}
-        aria-label={
-          mode === 'dol'
-            ? 'Model 3D Panel Kawalan Pemula DOL'
-            : 'Model 3D Sistem Pam Air Automatik Suis Apung'
-        }
-      />
-      <div className="pointer-events-none absolute top-2 left-2 px-2.5 py-1 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200">
-        {mode === 'dol' ? 'Panel DOL 3D' : 'Tangki & Pam 3D'} ·{' '}
-        <span
-          className={
-            torTripped
-              ? 'text-rose-600 dark:text-rose-400'
+      badgeContent={
+        <>
+          {mode === 'dol' ? 'Panel DOL 3D' : 'Tangki & Pam 3D'} ·{' '}
+          <span
+            className={
+              torTripped
+                ? 'text-rose-600 dark:text-rose-400'
+                : motorRunning
+                ? 'text-emerald-600 dark:text-emerald-400'
+                : 'text-slate-500 dark:text-slate-400'
+            }
+          >
+            {torTripped
+              ? 'TOR TERPELANTIK'
               : motorRunning
-              ? 'text-emerald-600 dark:text-emerald-400'
-              : 'text-slate-500 dark:text-slate-400'
-          }
-        >
-          {torTripped
-            ? 'TOR TERPELANTIK'
-            : motorRunning
-            ? mode === 'dol'
-              ? 'MOTOR BERPUSING'
-              : 'PAM MENGEPAM AIR'
-            : 'BERHENTI'}
-        </span>
-      </div>
-      <div className="absolute bottom-2 right-2 flex items-center gap-1.5">
-        <button
-          type="button"
-          onClick={() => studioRef.current?.resetCamera()}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:border-indigo-400 cursor-pointer"
-          title="Set semula kamera 3D"
-        >
-          <RotateCcw className="w-3 h-3" />
-          <span>Reset 3D</span>
-        </button>
-        <button
-          type="button"
-          onClick={toggleFullscreen}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold cursor-pointer"
-          title={isFullscreen ? 'Keluar skrin penuh (Esc)' : 'Skrin penuh 3D'}
-        >
-          {isFullscreen ? <Minimize className="w-3 h-3" /> : <Maximize className="w-3 h-3" />}
-          <span>{isFullscreen ? 'Keluar' : 'Skrin Penuh'}</span>
-        </button>
-      </div>
-    </div>
+              ? mode === 'dol'
+                ? 'MOTOR BERPUSING'
+                : 'PAM MENGEPAM AIR'
+              : 'BERHENTI'}
+          </span>
+        </>
+      }
+    />
   );
 };
